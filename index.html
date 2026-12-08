@@ -386,6 +386,9 @@ footer.about h2{
   <footer class="about">
     <h2>Mi az a JelszóJáték?</h2>
     <p>A <b>JelszóJáték</b> egy ingyenes, böngészőben futó magyar logikai és ügyességi jelszó játék, amelyet a népszerű <i>The Password Game</i> ihletett. A cél, hogy egy olyan jelszót állíts össze, amely egyszerre felel meg 15 egyre furfangosabb magyar és matematikai feltételnek. Minden új körben véletlenszerűen kevert kihívásokat kapsz, a végén pedig fejből is bizonyítanod kell, hogy megjegyezted a művedet. (A játék semmilyen adatot nem ment el és nem küld tovább – kérjük, ne a valódi jelszavadat használd!)</p>
+    <div id="visitor-stats" style="margin-top:12px;font-weight:700;color:var(--ink)">
+      👥 Mai látogatók: <span id="v-today">...</span> · Összes látogató: <span id="v-total">...</span>
+    </div>
   </footer>
 </main>
 
@@ -1153,6 +1156,25 @@ if (typeof document !== "undefined") {
       setTimeout(function() { $("copy-res").textContent = "📋 Eredmény másolása"; }, 2000);
     }
   };
+
+  (function() {
+    const today = new Date().toISOString().slice(0, 10);
+    const key = "jj_visited_date";
+    const isNewToday = localStorage.getItem(key) !== today;
+    const base = "https://api.counterapi.dev/v1/jelszojatek-hu";
+    const action = isNewToday ? "/up" : "";
+
+    Promise.all([
+      fetch(base + "/today-" + today + action).then(function(r) { return r.json(); }),
+      fetch(base + "/total" + action).then(function(r) { return r.json(); })
+    ]).then(function(res) {
+      if (isNewToday) localStorage.setItem(key, today);
+      $("v-today").textContent = res[0].count || 1;
+      $("v-total").textContent = res[1].count || 1;
+    }).catch(function() {
+      $("visitor-stats").style.display = "none";
+    });
+  })();
 
   render();
 }
