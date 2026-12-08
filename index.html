@@ -1011,13 +1011,13 @@ function initAdmin() {
         return Object.assign({ fbKey: k }, lbObj[k]);
       }).sort(function(a, b) { return (a.elapsed || 9999) - (b.elapsed || 9999); });
 
-      document.getElementById("adm-lb").innerHTML = lbList.length === 0
-        ? '<small style="color:var(--muted)">Üres a ranglista.</small>'
+     document.getElementById("adm-lb").innerHTML = lbList.length === 0
+        ? "<small style='color:var(--muted)'>Üres a ranglista.</small>"
         : lbList.map(function(item) {
-            return '<div class="admin-item" style="display:flex;justify-content:space-between;align-items:center">' +
-              '<span><b>' + esc(item.name) + '</b> (' + formatTime(item.elapsed || 0) + ', lesés: ' + (item.peeks || 0) + ')</span>' +
-              '<button class="danger del-lb" data-key="' + item.fbKey + '" style="padding:2px 7px;font-size:.72rem">Törlés</button>' +
-            '</div>';
+            return "<div class='admin-item' style='display:flex;justify-content:space-between;align-items:center'>" +
+              "<span><b>" + esc(item.name) + "</b> (" + formatTime(item.elapsed || 0) + ", lesés: " + (item.peeks || 0) + ")</span>" +
+              "<button class='danger del-lb' data-key='" + item.fbKey + "' style='padding:2px 7px;font-size:.72rem'>Törlés</button>" +
+            "</div>";
           }).join("");
 
       document.querySelectorAll(".del-lb").forEach(function(btn) {
