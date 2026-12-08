@@ -726,12 +726,7 @@ function formatTime(sec) {
   return m + ":" + s;
 }
 function esc(str) {
-  return String(str || "")
-    .split("&").join("&")
-    .split("<").join("<")
-    .split(">").join(">")
-    .split("\u0022").join(""")
-    .split("\u0027").join("'");
+  return String(str || "").replace(/[<>"'&]/g, "");
 }
 function seededRandom(seed) {
   const x = Math.sin(seed) * 10000;
