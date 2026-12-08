@@ -632,7 +632,13 @@ footer.about h2{
 const DB = "https://jelszojatek-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY = "AIzaSyA6czZdcFd-QlnLK3bxWAFh88MxUgPYFWM";
 
-/* ---------------- HANGGENERÁTOR (WEB AUDIO API) ---------------- */
+const EMOJI_SHIELD = "\uD83D\uDEE1\uFE0F";
+const EMOJI_MOON = "\uD83C\uDF15";
+const EMOJI_EXT = "\uD83E\uDDEF";
+const EMOJI_LEAF = "\uD83C\uDF3F";
+const EMOJI_FIRE = "\uD83D\uDD25";
+const EMOJI_BUG = "\uD83D\uDC1B";
+
 let soundOn = localStorage.getItem("jj_sound") !== "0";
 let audioCtx = null;
 
@@ -661,7 +667,6 @@ function sfxWin() {
   setTimeout(function() { playTone(784, "triangle", 0.3, 0.1); }, 220);
 }
 
-/* ---------------- SEGÉDFÜGGVÉNYEK ---------------- */
 function low(s) { return s.toLocaleLowerCase("hu"); }
 function len(s) { return Array.from(s).length; }
 function has(s, list) {
@@ -695,39 +700,20 @@ function formatTime(sec) {
 }
 function esc(str) {
   return String(str || "").replace(/[&<>"']/g, function(m) {
-    return { "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m];
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
   });
 }
-
 function seededRandom(seed) {
-  let x = Math.sin(seed) * 10000;
+  const x = Math.sin(seed) * 10000;
   return x - Math.floor(x);
 }
 
 const year = new Date().getFullYear();
 
 const CORE_RULES = [
-  {
-    id: "c1",
-    text: "A jelszó legalább 8 karakter legyen.",
-    sub: "Ennél rövidebbet két másodperc alatt feltörnek.",
-    hint: "Írj be legalább 8 tetszőleges betűt vagy számot (pl. Almafa12).",
-    fn: function(s) { return len(s) >= 8; }
-  },
-  {
-    id: "c2",
-    text: "Tartalmazzon legalább egy számjegyet.",
-    sub: "Bármelyik 0 és 9 között megteszi.",
-    hint: "Adj hozzá egy számot bárhová a jelszóba, például: 7",
-    fn: function(s) { return /\d/.test(s); }
-  },
-  {
-    id: "c3",
-    text: "Tartalmazzon legalább egy nagybetűt.",
-    sub: "A kisbetűs rész úgyis a szerződés alján van.",
-    hint: "Írj bele legalább egy nagybetűt, például: A, B vagy K.",
-    fn: function(s) { return /\p{Lu}/u.test(s); }
-  }
+  { id: "c1", text: "A jelszó legalább 8 karakter legyen.", sub: "Ennél rövidebbet két másodperc alatt feltörnek.", hint: "Írj be legalább 8 tetszőleges betűt vagy számot (pl. Almafa12).", fn: function(s) { return len(s) >= 8; } },
+  { id: "c2", text: "Tartalmazzon legalább egy számjegyet.", sub: "Bármelyik 0 és 9 között megteszi.", hint: "Adj hozzá egy számot bárhová a jelszóba, például: 7", fn: function(s) { return /\d/.test(s); } },
+  { id: "c3", text: "Tartalmazzon legalább egy nagybetűt.", sub: "A kisbetűs rész úgyis a szerződés alján van.", hint: "Írj bele legalább egy nagybetűt, például: A, B vagy K.", fn: function(s) { return /\p{Lu}/u.test(s); } }
 ];
 
 const POOL_RULES = [
@@ -738,7 +724,7 @@ const POOL_RULES = [
   { id: "p5", text: "Egészítsd ki a közmondást: „Három a magyar ___.”", sub: "A negyedik már ráadás.", hint: "A hiányzó szó: igazság", fn: function(s) { return has(s, ["igazság"]); } },
   { id: "p6", text: "Legyen benne egy magyar vármegyeszékhely neve.", sub: "Pl. Szombathely, Győr, Debrecen, Pécs, Szeged...", hint: "Írd bele például: győr vagy pécs (kis- és nagybetű is jó).", fn: function(s) { return has(s, ["békéscsaba", "debrecen", "eger", "győr", "kaposvár", "kecskemét", "miskolc", "nyíregyháza", "pécs", "salgótarján", "szeged", "székesfehérvár", "szekszárd", "szolnok", "szombathely", "tatabánya", "veszprém", "zalaegerszeg"]); } },
   { id: "p7", text: "Kiegyensúlyozottság: a „kormány” és az „ellenzék” szó ugyanannyiszor szerepeljen (legalább egyszer).", sub: "A demokrácia alapja a pontos szószám.", hint: "Írd bele mindkét szót egyszer-egyszer, pl.: kormányellenzék", fn: function(s) { return times(s, "kormány") > 0 && times(s, "kormány") === times(s, "ellenzék"); } },
-  { id: "p8", text: "Biztonsági ellenőrzés: szúrd be a hitelesítő pajzsot: 🛡️", sub: "Használd a fenti gyorsgombot!", hint: "Kattints a szövegmező alatti „🛡️ Pajzs” gombra.", fn: function(s) { return s.includes("🛡️"); } },
+  { id: "p8", text: "Biztonsági ellenőrzés: szúrd be a hitelesítő pajzsot: " + EMOJI_SHIELD, sub: "Használd a fenti gyorsgombot!", hint: "Kattints a szövegmező alatti Pajzs gombra.", fn: function(s) { return s.includes(EMOJI_SHIELD); } },
   { id: "p9", conflict: "math", text: "Add meg az aktuális évet (" + year + ").", sub: "Hogy lássuk, nem ragadtál a múltban.", hint: "Írd bele a jelszóba: " + year, fn: function(s) { return s.includes(String(year)); } },
   { id: "p10", conflict: "math", text: "A számjegyek összege pontosan 35 legyen.", sub: "A költségvetés is így készül: addig igazítjuk, amíg kijön.", hint: "Minden egyes számjegy külön összeadódik (pl. a 9998 összege 9+9+9+8 = 35). Nézd a jobb alsó számlálót!", fn: function(s) { return digitSum(s) === 35; } },
   { id: "p11", text: "Legyen benne római szám, és a római számok szorzata 40 legyen.", sub: "Figyelem: minden nagy I, V, X, L, C, D, M betű annak számít!", hint: "Írj bele egy nagy V-t (5) és egy nagy VIII-at (8), egymástól kisbetűvel elválasztva (pl. VaVIII), és ne legyen más nagy I, V, X, L, C, D, M a szövegben!", fn: function(s) { const r = romans(s); return r.length > 0 && r.reduce(function(a, x) { return a * roman(x); }, 1) === 40; } },
@@ -773,17 +759,17 @@ const POOL_RULES = [
   { id: "p40", text: "Legyen benne legalább 5 nagybetű.", sub: "KIABÁLJ EGY KICSIT A BILLENTYŰZETTEL!", hint: "Használj legalább 5 nagybetűt bárhol a jelszóban.", fn: function(s) { return (s.match(/\p{Lu}/gu) || []).length >= 5; } },
   { id: "p41", text: "Tartalmazzon egy italt: kávé, tea, víz, kakaó vagy szörp.", sub: "Hidratálás nélkül nincs biztonság.", hint: "Írd bele például: kávé vagy tea", fn: function(s) { return has(s, ["kávé", "tea", "víz", "kakaó", "szörp"]); } },
   { id: "p42", text: "Legyen benne egy százalékjel (%) vagy dollárjel ($).", sub: "Pénzügyi garancia.", hint: "Írj bele egy % vagy $ karaktert.", fn: function(s) { return /[%$]/.test(s); } },
-  { id: "p43", text: "Asztronómiai hitelesítés: legyen benne a telihold emoji: 🌕", sub: "Éjszakai műszakhoz kötelező.", hint: "Kattints a szövegmező alatti „🌕 Hold” gombra.", fn: function(s) { return s.includes("🌕"); } },
-  { id: "p44", text: "Tűzvédelmi előírás: legyen a jelszóban poroltó (🧯) és tilos a tűz (🔥)!", sub: "A biztonság az első.", hint: "Kattints a „🧯 Poroltó” gombra a mező alatt!", fn: function(s) { return s.includes("🧯") && !s.includes("🔥"); } },
+  { id: "p43", text: "Asztronómiai hitelesítés: legyen benne a telihold emoji: " + EMOJI_MOON, sub: "Éjszakai műszakhoz kötelező.", hint: "Kattints a szövegmező alatti Hold gombra.", fn: function(s) { return s.includes(EMOJI_MOON); } },
+  { id: "p44", text: "Tűzvédelmi előírás: legyen a jelszóban poroltó (" + EMOJI_EXT + ") és tilos a tűz (" + EMOJI_FIRE + ")!", sub: "A biztonság az első.", hint: "Kattints a Poroltó gombra a mező alatt!", fn: function(s) { return s.includes(EMOJI_EXT) && !s.includes(EMOJI_FIRE); } },
   { id: "p45", text: "Tartalmazzon egy legalább 4 betűs palindrom szót (pl. radar, kerek, görög, rotor).", sub: "Elölről és hátulról olvasva is ugyanaz.", hint: "Írd bele például: radar vagy görög", fn: function(s) { return has(s, ["radar", "kerek", "görög", "rotor", "erre", "arra", "esse"]); } }
 ];
 
 const NEWS = [
-  "Tipp: Ha kigyullad a jelszavad (🔥), azonnal oltsd el a 🧯 Poroltó gombbal és töröld ki a lángokat!",
-  "Figyelem: Ha megjelenik egy éhes hernyó (🐛), tegyél bele egy 🌿 Levelet, különben megeszi a jelszavad!",
-  "Próbáld ki a 📅 Napi kihívás módot, és hasonlítsd össze az idődet a többiekkel a ranglistán!",
-  "Ha egy feladatnál elakadsz, a „💡 Tipp” gomb pontos példát ad a megoldásra.",
-  "A ♾️ Végtelen módban nincs megállás: 15 után is folyamatosan jönnek az újabb szabályok!"
+  "Tipp: Ha kigyullad a jelszavad, azonnal oltsd el a Poroltó gombbal és töröld ki a lángokat!",
+  "Figyelem: Ha megjelenik egy éhes hernyó, tegyél bele egy Levelet, különben megeszi a jelszavad!",
+  "Próbáld ki a Napi kihívás módot, és hasonlítsd össze az idődet a többiekkel a ranglistán!",
+  "Ha egy feladatnál elakadsz, a Tipp gomb pontos példát ad a megoldásra.",
+  "A Végtelen módban nincs megállás: 15 után is folyamatosan jönnek az újabb szabályok!"
 ];
 
 let usedIds = new Set();
@@ -837,7 +823,7 @@ function initAdmin() {
   if (!token) {
     root.innerHTML =
       '<div class="admin-panel" style="max-width:400px;text-align:center">' +
-        '<h2>🔐 JelszóJáték Admin</h2>' +
+        '<h2>JelszóJáték Admin</h2>' +
         '<p style="color:var(--muted);font-size:.9rem">Lépj be a Firebase-ben létrehozott admin e-mail címeddel és jelszavaddal.</p>' +
         '<input type="email" id="adm-email" placeholder="Admin e-mail..." style="margin-bottom:8px">' +
         '<input type="password" id="adm-pw" placeholder="Admin jelszó..." style="margin-bottom:10px">' +
@@ -870,36 +856,36 @@ function initAdmin() {
   root.innerHTML =
     '<div class="admin-panel">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">' +
-        '<h2 style="margin:0">🛠️ JelszóJáték Admin</h2>' +
+        '<h2 style="margin:0">JelszóJáték Admin</h2>' +
         '<div style="display:flex;gap:8px">' +
-          '<button id="adm-refresh" class="secondary">↻ Frissítés</button>' +
+          '<button id="adm-refresh" class="secondary">Frissítés</button>' +
           '<button id="adm-logout" class="secondary">Kijelentkezés</button>' +
-          '<a href="?" style="text-decoration:none"><button class="secondary" type="button">← Játék</button></a>' +
+          '<a href="?" style="text-decoration:none"><button class="secondary" type="button">Játék</button></a>' +
         '</div>' +
       '</div>' +
       '<div id="adm-top-stats" style="margin-top:12px;font-weight:700">Betöltés...</div>' +
       '<div class="admin-grid">' +
         '<div class="admin-box">' +
           '<div style="display:flex;justify-content:space-between;align-items:center">' +
-            '<b>👥 Játékosok és menetek</b>' +
+            '<b>Játékosok és menetek</b>' +
             '<button id="adm-clear-runs" class="danger" style="padding:4px 8px;font-size:.75rem">Lista ürítése</button>' +
           '</div>' +
           '<div class="admin-list" id="adm-runs" style="max-height:220px">Betöltés...</div>' +
           '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
-          '<b>🏆 Ranglista moderálás</b>' +
+          '<b>Ranglista moderálás</b>' +
           '<div class="admin-list" id="adm-lb" style="max-height:220px">Betöltés...</div>' +
         '</div>' +
         '<div class="admin-box">' +
-          '<b>➕ Új feladat hozzáadása</b>' +
+          '<b>Új feladat hozzáadása</b>' +
           '<div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">' +
-            '<input type="text" id="new-text" placeholder="Feladat szövege (pl. Legyen benne a kolbász szó.)">' +
+            '<input type="text" id="new-text" placeholder="Feladat szövege">' +
             '<input type="text" id="new-sub" placeholder="Vicces megjegyzés">' +
             '<input type="text" id="new-hint" placeholder="Tipp szövege">' +
             '<input type="text" id="new-match" placeholder="Kötelező szó/szöveg a jelszóban">' +
             '<button id="adm-add-rule">+ Feladat mentése</button>' +
           '</div>' +
           '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
-          '<b>📋 Feladatok (<span id="adm-rule-count">0</span> db)</b>' +
+          '<b>Feladatok (<span id="adm-rule-count">0</span> db)</b>' +
           '<div class="admin-list" id="adm-rules" style="max-height:220px"></div>' +
         '</div>' +
       '</div>' +
@@ -944,25 +930,25 @@ function initAdmin() {
       }).length;
 
       document.getElementById("adm-top-stats").innerHTML =
-        '🟢 Épp játszik: ' + activeCount + ' fő · 📅 Mai látogatók: ' + (st.today || 0) + ' · 🌍 Összes látogató: ' + (st.total || 0);
+        'Épp játszik: ' + activeCount + ' fő · Mai látogatók: ' + (st.today || 0) + ' · Összes látogató: ' + (st.total || 0);
 
       document.getElementById("adm-runs").innerHTML = runs.length === 0
         ? '<small style="color:var(--muted)">Még nincs rögzített játékmenet.</small>'
         : runs.map(function(r) {
             const isOnline = r.status === "playing" && (now - (r.updatedAt || 0) < 35000);
             let badge = '<span class="badge dead">Kilépett / Feladta</span>';
-            if (isOnline) badge = '<span class="badge live">🟢 Épp játszik</span>';
-            else if (r.status === "win") badge = '<span class="badge win">🏆 Megnyerte</span>';
-            else if (r.status === "timeout") badge = '<span class="badge dead">⏰ Lejárt az idő</span>';
+            if (isOnline) badge = '<span class="badge live">Épp játszik</span>';
+            else if (r.status === "win") badge = '<span class="badge win">Megnyerte</span>';
+            else if (r.status === "timeout") badge = '<span class="badge dead">Lejárt az idő</span>';
 
             return '<div class="admin-item">' +
               '<div style="display:flex;justify-content:space-between;align-items:center">' +
                 '<b>' + esc(r.player || "Játékos") + '</b>' + badge +
               '</div>' +
               '<div style="color:var(--muted);margin-top:4px">' +
-                '🕒 ' + esc(r.startedAt || "-") + ' · ' +
-                '✅ <b>' + (r.done || 0) + '</b> szabály · ' +
-                '⏱️ ' + formatTime(r.elapsed || 0) + ' · 💡 ' + (r.hints || 0) +
+                esc(r.startedAt || "-") + ' · ' +
+                '<b>' + (r.done || 0) + '</b> szabály · ' +
+                formatTime(r.elapsed || 0) + ' · Tipp: ' + (r.hints || 0) +
               '</div>' +
             '</div>';
           }).join("");
@@ -1063,20 +1049,23 @@ function loadLeaderboard() {
       return (a.elapsed || 9999) - (b.elapsed || 9999);
     }).slice(0, 10);
 
-    const medals = ["🥇", "🥈", "🥉"];
-    const modeLabels = { classic: "🎲 Klasszikus", daily: "📅 Napi", endless: "♾️ Végtelen" };
+    const medals = ["1.", "2.", "3."];
+    const modeLabels = { classic: "Klasszikus", daily: "Napi", endless: "Végtelen" };
 
     body.innerHTML = list.map(function(item, idx) {
       return '<tr>' +
         '<td><b>' + (medals[idx] || (idx + 1) + ".") + '</b></td>' +
         '<td><b>' + esc(item.name) + '</b></td>' +
-        '<td>' + (modeLabels[item.mode] || "🎲 Klasszikus") + '</td>' +
+        '<td>' + (modeLabels[item.mode] || "Klasszikus") + '</td>' +
         '<td><b>' + formatTime(item.elapsed || 0) + '</b></td>' +
         '<td>' + (item.peeks || 0) + 'x</td>' +
         '<td>' + (item.hints || 0) + '</td>' +
       '</tr>';
     }).join("");
-  }).catch(function() {});
+  }).catch(function() {
+    const body = document.getElementById("lb-body");
+    if (body) body.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">Nem sikerült betölteni a ranglistát.</td></tr>';
+  });
 }
 
 /* ---------------- JÁTÉK INDÍTÁSA ---------------- */
@@ -1109,7 +1098,6 @@ function startGame() {
   let gameActive = true;
   let scoreSubmitted = false;
 
-  // Kaotikus események állapotai
   let fireTriggered = false;
   let bugTriggered = false;
   let fireTimer = null;
@@ -1130,7 +1118,6 @@ function startGame() {
   loadLeaderboard();
   $("lb-refresh").onclick = loadLeaderboard;
 
-  // Játékmód váltás
   document.querySelectorAll(".mode-btn").forEach(function(btn) {
     btn.onclick = function() {
       document.querySelectorAll(".mode-btn").forEach(function(b) { b.classList.remove("active"); });
@@ -1193,15 +1180,15 @@ function startGame() {
   setInterval(tick, 9000);
 
   function updateEventBanner() {
-    const hasFire = pw.value.includes("🔥");
-    const hasBug = pw.value.includes("🐛") && !pw.value.includes("🌿");
+    const hasFire = pw.value.includes(EMOJI_FIRE);
+    const hasBug = pw.value.includes(EMOJI_BUG) && !pw.value.includes(EMOJI_LEAF);
     const banner = $("event-banner");
     if (hasFire) {
       banner.style.display = "block";
-      banner.textContent = "🔥 VÉSZHELYZET: Kigyulladt a jelszavad! Nyomj a 🧯 Poroltó gombra és töröld ki a 🔥 lángokat, különben leég minden!";
+      banner.textContent = "VÉSZHELYZET: Kigyulladt a jelszavad! Nyomj a Poroltó gombra és töröld ki a lángokat!";
     } else if (hasBug) {
       banner.style.display = "block";
-      banner.textContent = "🐛 ÉHES HERNYÓ: Egy hernyó rágja a jelszavadat! Kattints a 🌿 Levél gombra, hogy jóllakjon!";
+      banner.textContent = "ÉHES HERNYÓ: Egy hernyó rágja a jelszavadat! Kattints a Levél gombra, hogy jóllakjon!";
     } else {
       banner.style.display = "none";
     }
@@ -1213,21 +1200,21 @@ function startGame() {
     sfxAlarm();
     const chars = Array.from(pw.value);
     const pos = Math.floor(chars.length / 2);
-    chars.splice(pos, 0, "🔥");
+    chars.splice(pos, 0, EMOJI_FIRE);
     pw.value = chars.join("");
     render();
 
     clearInterval(fireTimer);
     fireTimer = setInterval(function() {
-      if (!gameActive || !pw.value.includes("🔥")) {
+      if (!gameActive || !pw.value.includes(EMOJI_FIRE)) {
         clearInterval(fireTimer);
         updateEventBanner();
         return;
       }
       const arr = Array.from(pw.value);
-      const idx = arr.indexOf("🔥");
-      if (idx > 0 && arr[idx - 1] !== "🔥") arr[idx - 1] = "🔥";
-      else if (idx < arr.length - 1 && arr[idx + 1] !== "🔥") arr[idx + 1] = "🔥";
+      const idx = arr.indexOf(EMOJI_FIRE);
+      if (idx > 0 && arr[idx - 1] !== EMOJI_FIRE) arr[idx - 1] = EMOJI_FIRE;
+      else if (idx < arr.length - 1 && arr[idx + 1] !== EMOJI_FIRE) arr[idx + 1] = EMOJI_FIRE;
       pw.value = arr.join("");
       render();
     }, 4500);
@@ -1237,19 +1224,19 @@ function startGame() {
     if (bugTriggered || !gameActive) return;
     bugTriggered = true;
     sfxAlarm();
-    pw.value = pw.value + "🐛";
+    pw.value = pw.value + EMOJI_BUG;
     render();
 
     clearInterval(bugTimer);
     bugTimer = setInterval(function() {
-      if (!gameActive || !pw.value.includes("🐛")) {
+      if (!gameActive || !pw.value.includes(EMOJI_BUG)) {
         clearInterval(bugTimer);
         updateEventBanner();
         return;
       }
-      if (!pw.value.includes("🌿")) {
+      if (!pw.value.includes(EMOJI_LEAF)) {
         const arr = Array.from(pw.value);
-        const bugIdx = arr.indexOf("🐛");
+        const bugIdx = arr.indexOf(EMOJI_BUG);
         if (bugIdx > 0) {
           arr.splice(bugIdx - 1, 1);
           pw.value = arr.join("");
@@ -1413,10 +1400,10 @@ function startGame() {
         date: new Date().toISOString().slice(0, 10)
       })
     }).then(function() {
-      $("lb-save-msg").textContent = "✅ Felkerültél a ranglistára!";
+      $("lb-save-msg").textContent = "Felkerültél a ranglistára!";
       loadLeaderboard();
     }).catch(function() {
-      $("lb-save-msg").textContent = "❌ Hiba a mentésnél.";
+      $("lb-save-msg").textContent = "Hiba a mentésnél.";
     });
   };
 
@@ -1505,23 +1492,23 @@ function startGame() {
   }
 
   pw.addEventListener("input", render);
-  $("btn-shield").onclick = function() { if (!pw.disabled) { insertEmoji(pw, "🛡️"); render(); } };
-  $("btn-moon").onclick = function() { if (!pw.disabled) { insertEmoji(pw, "🌕"); render(); } };
+  $("btn-shield").onclick = function() { if (!pw.disabled) { insertEmoji(pw, EMOJI_SHIELD); render(); } };
+  $("btn-moon").onclick = function() { if (!pw.disabled) { insertEmoji(pw, EMOJI_MOON); render(); } };
   $("btn-ext").onclick = function() {
     if (!pw.disabled) {
-      if (pw.value.includes("🔥")) {
-        pw.value = pw.value.replace(/🔥/g, "");
+      if (pw.value.includes(EMOJI_FIRE)) {
+        pw.value = pw.value.split(EMOJI_FIRE).join("");
       }
-      insertEmoji(pw, "🧯");
+      insertEmoji(pw, EMOJI_EXT);
       render();
     }
   };
-  $("btn-leaf").onclick = function() { if (!pw.disabled) { insertEmoji(pw, "🌿"); render(); } };
+  $("btn-leaf").onclick = function() { if (!pw.disabled) { insertEmoji(pw, EMOJI_LEAF); render(); } };
 
-  $("re-shield").onclick = function() { insertEmoji(re, "🛡️"); checkBoss(); };
-  $("re-moon").onclick = function() { insertEmoji(re, "🌕"); checkBoss(); };
-  $("re-ext").onclick = function() { insertEmoji(re, "🧯"); checkBoss(); };
-  $("re-leaf").onclick = function() { insertEmoji(re, "🌿"); checkBoss(); };
+  $("re-shield").onclick = function() { insertEmoji(re, EMOJI_SHIELD); checkBoss(); };
+  $("re-moon").onclick = function() { insertEmoji(re, EMOJI_MOON); checkBoss(); };
+  $("re-ext").onclick = function() { insertEmoji(re, EMOJI_EXT); checkBoss(); };
+  $("re-leaf").onclick = function() { insertEmoji(re, EMOJI_LEAF); checkBoss(); };
 
   re.addEventListener("input", checkBoss);
   re.addEventListener("keydown", function(e) {
@@ -1562,10 +1549,10 @@ function startGame() {
     const s = pw.value;
     const done = RULES.filter(function(r) { return r.fn(s); }).length;
     const modeLabel = currentMode === "daily" ? "Napi kihívás" : (currentMode === "endless" ? "Végtelen mód" : roundNum + ". kör");
-    const txt = "🔑 JelszóJáték (" + modeLabel + ")\n✅ Teljesítve: " + done + "/" + (currentMode === "endless" ? shown : RULES.length) + " szabály\n⏱️ Idő: " + formatTime(elapsedSec) + "\n👀 Lesés: " + (5 - peeksLeft) + "x · 💡 Tippek: " + hintedIds.size + "\n👉 jelszojatek.hu";
+    const txt = "JelszóJáték (" + modeLabel + ")\nTeljesítve: " + done + "/" + (currentMode === "endless" ? shown : RULES.length) + " szabály\nIdő: " + formatTime(elapsedSec) + "\nLesés: " + (5 - peeksLeft) + "x · Tippek: " + hintedIds.size + "\njelszojatek.hu";
     if (navigator.clipboard) {
       navigator.clipboard.writeText(txt);
-      $("copy-res").textContent = "✅ Kimásolva!";
+      $("copy-res").textContent = "Kimásolva!";
       setTimeout(function() { $("copy-res").textContent = "📋 Eredmény másolása"; }, 2000);
     }
   };
