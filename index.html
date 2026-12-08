@@ -876,13 +876,13 @@ function initAdmin() {
 
   if (!token) {
     root.innerHTML =
-      '<div class="admin-panel" style="max-width:400px;text-align:center">' +
-        '<h2>JelszóJáték Admin</h2>' +
-        '<p style="color:var(--muted);font-size:.9rem">Lépj be a Firebase-ben létrehozott admin e-mail címeddel és jelszavaddal.</p>' +
-        '<input type="email" id="adm-email" placeholder="Admin e-mail..." style="margin-bottom:8px">' +
-        '<input type="password" id="adm-pw" placeholder="Admin jelszó..." style="margin-bottom:10px">' +
-        '<button id="adm-login" style="width:100%">Belépés</button>' +
-      '</div>';
+      "<div class='admin-panel' style='max-width:400px;text-align:center'>" +
+        "<h2>JelszóJáték Admin</h2>" +
+        "<p style='color:var(--muted);font-size:.9rem'>Lépj be a Firebase-ben létrehozott admin e-mail címeddel és jelszavaddal.</p>" +
+        "<input type='email' id='adm-email' placeholder='Admin e-mail...' style='margin-bottom:8px'>" +
+        "<input type='password' id='adm-pw' placeholder='Admin jelszó...' style='margin-bottom:10px'>" +
+        "<button id='adm-login' style='width:100%'>Belépés</button>" +
+      "</div>";
 
     document.getElementById("adm-login").onclick = function() {
       const email = document.getElementById("adm-email").value.trim();
@@ -908,42 +908,42 @@ function initAdmin() {
   }
 
   root.innerHTML =
-    '<div class="admin-panel">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">' +
-        '<h2 style="margin:0">JelszóJáték Admin</h2>' +
-        '<div style="display:flex;gap:8px">' +
-          '<button id="adm-refresh" class="secondary">Frissítés</button>' +
-          '<button id="adm-logout" class="secondary">Kijelentkezés</button>' +
-          '<a href="?" style="text-decoration:none"><button class="secondary" type="button">Játék</button></a>' +
-        '</div>' +
-      '</div>' +
-      '<div id="adm-top-stats" style="margin-top:12px;font-weight:700">Betöltés...</div>' +
-      '<div class="admin-grid">' +
-        '<div class="admin-box">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center">' +
-            '<b>Játékosok és menetek</b>' +
-            '<button id="adm-clear-runs" class="danger" style="padding:4px 8px;font-size:.75rem">Lista ürítése</button>' +
-          '</div>' +
-          '<div class="admin-list" id="adm-runs" style="max-height:220px">Betöltés...</div>' +
-          '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
-          '<b>Ranglista moderálás</b>' +
-          '<div class="admin-list" id="adm-lb" style="max-height:220px">Betöltés...</div>' +
-        '</div>' +
-        '<div class="admin-box">' +
-          '<b>Új feladat hozzáadása</b>' +
-          '<div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">' +
-            '<input type="text" id="new-text" placeholder="Feladat szövege">' +
-            '<input type="text" id="new-sub" placeholder="Vicces megjegyzés">' +
-            '<input type="text" id="new-hint" placeholder="Tipp szövege">' +
-            '<input type="text" id="new-match" placeholder="Kötelező szó/szöveg a jelszóban">' +
-            '<button id="adm-add-rule">+ Feladat mentése</button>' +
-          '</div>' +
-          '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
-          '<b>Feladatok (<span id="adm-rule-count">0</span> db)</b>' +
-          '<div class="admin-list" id="adm-rules" style="max-height:220px"></div>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
+    "<div class='admin-panel'>" +
+      "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>" +
+        "<h2 style='margin:0'>JelszóJáték Admin</h2>" +
+        "<div style='display:flex;gap:8px'>" +
+          "<button id='adm-refresh' class='secondary'>Frissítés</button>" +
+          "<button id='adm-logout' class='secondary'>Kijelentkezés</button>" +
+          "<a href='?' style='text-decoration:none'><button class='secondary' type='button'>Játék</button></a>" +
+        "</div>" +
+      "</div>" +
+      "<div id='adm-top-stats' style='margin-top:12px;font-weight:700'>Betöltés...</div>" +
+      "<div class='admin-grid'>" +
+        "<div class='admin-box'>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center'>" +
+            "<b>Játékosok és menetek</b>" +
+            "<button id='adm-clear-runs' class='danger' style='padding:4px 8px;font-size:.75rem'>Lista ürítése</button>" +
+          "</div>" +
+          "<div class='admin-list' id='adm-runs' style='max-height:220px'>Betöltés...</div>" +
+          "<hr style='border:0;border-top:1px solid var(--border);margin:14px 0'>" +
+          "<b>Ranglista moderálás</b>" +
+          "<div class='admin-list' id='adm-lb' style='max-height:220px'>Betöltés...</div>" +
+        "</div>" +
+        "<div class='admin-box'>" +
+          "<b>Új feladat hozzáadása</b>" +
+          "<div style='display:flex;flex-direction:column;gap:7px;margin-top:8px'>" +
+            "<input type='text' id='new-text' placeholder='Feladat szövege'>" +
+            "<input type='text' id='new-sub' placeholder='Vicces megjegyzés'>" +
+            "<input type='text' id='new-hint' placeholder='Tipp szövege'>" +
+            "<input type='text' id='new-match' placeholder='Kötelező szó/szöveg a jelszóban'>" +
+            "<button id='adm-add-rule'>+ Feladat mentése</button>" +
+          "</div>" +
+          "<hr style='border:0;border-top:1px solid var(--border);margin:14px 0'>" +
+          "<b>Feladatok (<span id='adm-rule-count'>0</span> db)</b>" +
+          "<div class='admin-list' id='adm-rules' style='max-height:220px'></div>" +
+        "</div>" +
+      "</div>" +
+    "</div>";
 
   document.getElementById("adm-logout").onclick = function() {
     sessionStorage.removeItem("jj_fb_token");
@@ -984,34 +984,34 @@ function initAdmin() {
       }).length;
 
       document.getElementById("adm-top-stats").innerHTML =
-        'Épp játszik: ' + activeCount + ' fő · Mai látogatók: ' + (st.today || 0) + ' · Összes látogató: ' + (st.total || 0);
+        "Épp játszik: " + activeCount + " fő · Mai látogatók: " + (st.today || 0) + " · Összes látogató: " + (st.total || 0);
 
       document.getElementById("adm-runs").innerHTML = runs.length === 0
-        ? '<small style="color:var(--muted)">Még nincs rögzített játékmenet.</small>'
+        ? "<small style='color:var(--muted)'>Még nincs rögzített játékmenet.</small>"
         : runs.map(function(r) {
             const isOnline = r.status === "playing" && (now - (r.updatedAt || 0) < 35000);
-            let badge = '<span class="badge dead">Kilépett / Feladta</span>';
-            if (isOnline) badge = '<span class="badge live">Épp játszik</span>';
-            else if (r.status === "win") badge = '<span class="badge win">Megnyerte</span>';
-            else if (r.status === "timeout") badge = '<span class="badge dead">Lejárt az idő</span>';
+            let badge = "<span class='badge dead'>Kilépett / Feladta</span>";
+            if (isOnline) badge = "<span class='badge live'>Épp játszik</span>";
+            else if (r.status === "win") badge = "<span class='badge win'>Megnyerte</span>";
+            else if (r.status === "timeout") badge = "<span class='badge dead'>Lejárt az idő</span>";
 
-            return '<div class="admin-item">' +
-              '<div style="display:flex;justify-content:space-between;align-items:center">' +
-                '<b>' + esc(r.player || "Játékos") + '</b>' + badge +
-              '</div>' +
-              '<div style="color:var(--muted);margin-top:4px">' +
-                esc(r.startedAt || "-") + ' · ' +
-                '<b>' + (r.done || 0) + '</b> szabály · ' +
-                formatTime(r.elapsed || 0) + ' · Tipp: ' + (r.hints || 0) +
-              '</div>' +
-            '</div>';
+            return "<div class='admin-item'>" +
+              "<div style='display:flex;justify-content:space-between;align-items:center'>" +
+                "<b>" + esc(r.player || "Játékos") + "</b>" + badge +
+              "</div>" +
+              "<div style='color:var(--muted);margin-top:4px'>" +
+                esc(r.startedAt || "-") + " · " +
+                "<b>" + (r.done || 0) + "</b> szabály · " +
+                formatTime(r.elapsed || 0) + " · Tipp: " + (r.hints || 0) +
+              "</div>" +
+            "</div>";
           }).join("");
 
       const lbList = Object.keys(lbObj).map(function(k) {
         return Object.assign({ fbKey: k }, lbObj[k]);
       }).sort(function(a, b) { return (a.elapsed || 9999) - (b.elapsed || 9999); });
 
-     document.getElementById("adm-lb").innerHTML = lbList.length === 0
+      document.getElementById("adm-lb").innerHTML = lbList.length === 0
         ? "<small style='color:var(--muted)'>Üres a ranglista.</small>"
         : lbList.map(function(item) {
             return "<div class='admin-item' style='display:flex;justify-content:space-between;align-items:center'>" +
@@ -1036,15 +1036,15 @@ function initAdmin() {
 
       document.getElementById("adm-rules").innerHTML =
         customList.map(function(r) {
-          return '<div class="admin-item" style="border-left:3px solid var(--primary)">' +
-            '<div style="display:flex;justify-content:space-between;gap:6px">' +
-              '<span><b>[Saját]</b> ' + esc(r.text) + ' <small style="color:var(--muted)">(szó: ' + esc(r.match) + ')</small></span>' +
-              '<button class="danger del-rule" data-key="' + r.fbKey + '" style="padding:2px 7px;font-size:.72rem">Törlés</button>' +
-            '</div>' +
-          '</div>';
+          return "<div class='admin-item' style='border-left:3px solid var(--primary)'>" +
+            "<div style='display:flex;justify-content:space-between;gap:6px'>" +
+              "<span><b>[Saját]</b> " + esc(r.text) + " <small style='color:var(--muted)'>(szó: " + esc(r.match) + ")</small></span>" +
+              "<button class='danger del-rule' data-key='" + r.fbKey + "' style='padding:2px 7px;font-size:.72rem'>Törlés</button>" +
+            "</div>" +
+          "</div>";
         }).join("") +
         CORE_RULES.concat(POOL_RULES).map(function(r, idx) {
-          return '<div class="admin-item"><b>' + (idx + 1) + '.</b> ' + esc(r.text) + '</div>';
+          return "<div class='admin-item'><b>" + (idx + 1) + ".</b> " + esc(r.text) + "</div>";
         }).join("");
 
       document.querySelectorAll(".del-rule").forEach(function(btn) {
@@ -1095,7 +1095,7 @@ function loadLeaderboard() {
     const body = document.getElementById("lb-body");
     if (!body) return;
     if (!data) {
-      body.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">Még nincs rekord. Legyél te az első!</td></tr>';
+      body.innerHTML = "<tr><td colspan='6' style='color:var(--muted)'>Még nincs rekord. Legyél te az első!</td></tr>";
       return;
     }
     const list = Object.keys(data).map(function(k) { return data[k]; }).sort(function(a, b) {
@@ -1107,18 +1107,18 @@ function loadLeaderboard() {
     const modeLabels = { classic: "Klasszikus", daily: "Napi", endless: "Végtelen" };
 
     body.innerHTML = list.map(function(item, idx) {
-      return '<tr>' +
-        '<td><b>' + (medals[idx] || (idx + 1) + ".") + '</b></td>' +
-        '<td><b>' + esc(item.name) + '</b></td>' +
-        '<td>' + (modeLabels[item.mode] || "Klasszikus") + '</td>' +
-        '<td><b>' + formatTime(item.elapsed || 0) + '</b></td>' +
-        '<td>' + (item.peeks || 0) + 'x</td>' +
-        '<td>' + (item.hints || 0) + '</td>' +
-      '</tr>';
+      return "<tr>" +
+        "<td><b>" + (medals[idx] || (idx + 1) + ".") + "</b></td>" +
+        "<td><b>" + esc(item.name) + "</b></td>" +
+        "<td>" + (modeLabels[item.mode] || "Klasszikus") + "</td>" +
+        "<td><b>" + formatTime(item.elapsed || 0) + "</b></td>" +
+        "<td>" + (item.peeks || 0) + "x</td>" +
+        "<td>" + (item.hints || 0) + "</td>" +
+      "</tr>";
     }).join("");
   }).catch(function() {
     const body = document.getElementById("lb-body");
-    if (body) body.innerHTML = '<tr><td colspan="6" style="color:var(--muted)">Nem sikerült betölteni a ranglistát.</td></tr>';
+    if (body) body.innerHTML = "<tr><td colspan='6' style='color:var(--muted)'>Nem sikerült betölteni a ranglistát.</td></tr>";
   });
 }
 
@@ -1337,13 +1337,13 @@ function startGame() {
       const i = item.i;
       const ok = item.ok;
       const hintOpen = openHints.has(r.id);
-      return '<div class="rule ' + (ok ? "good" : "bad") + '">' +
-        '<div class="rule-top">' +
-          '<div class="rule-title">' + (ok ? "✅" : "❌") + " " + (i + 1) + ". szabály: " + r.text + "</div>" +
-          '<button type="button" class="hint-btn" data-id="' + r.id + '">' + (hintOpen ? "Elrejtés" : "💡 Tipp") + "</button>" +
+      return "<div class='rule " + (ok ? "good" : "bad") + "'>" +
+        "<div class='rule-top'>" +
+          "<div class='rule-title'>" + (ok ? "✅" : "❌") + " " + (i + 1) + ". szabály: " + r.text + "</div>" +
+          "<button type='button' class='hint-btn' data-id='" + r.id + "'>" + (hintOpen ? "Elrejtés" : "💡 Tipp") + "</button>" +
         "</div>" +
         "<small>" + r.sub + "</small>" +
-        (hintOpen ? '<div class="hint-box">💡 <b>Segítség:</b> ' + r.hint + "</div>" : "") +
+        (hintOpen ? "<div class='hint-box'>💡 <b>Segítség:</b> " + r.hint + "</div>" : "") +
       "</div>";
     }).join("");
 
