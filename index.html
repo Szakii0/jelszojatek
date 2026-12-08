@@ -124,19 +124,24 @@ h1 span{
   background:var(--surface-alt);
   border:1px solid var(--border);
 }
-textarea{
+textarea, input[type="text"], input[type="email"], input[type="password"]{
   width:100%;
-  font:1.2rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
-  padding:14px;
+  font:1rem/1.45 inherit;
+  padding:10px 12px;
   border:2px solid var(--border);
-  border-radius:12px;
+  border-radius:10px;
   background:var(--surface-alt);
   color:var(--ink);
+}
+textarea{
+  font:1.2rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
+  padding:14px;
+  border-radius:12px;
   min-height:94px;
   resize:vertical;
   transition:border-color .2s,background .2s;
 }
-textarea:focus{
+textarea:focus, input:focus{
   outline:none;
   border-color:var(--primary);
   background:#fff;
@@ -339,11 +344,60 @@ footer.about h2{
   margin-bottom:14px;
   color:var(--ink);
 }
+.admin-panel{
+  max-width:860px;
+  margin:24px auto;
+  padding:20px;
+  background:var(--surface);
+  border:1.5px solid var(--border);
+  border-radius:16px;
+  box-shadow:0 10px 30px rgba(0,0,0,.07);
+}
+.admin-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:16px;
+  margin-top:16px;
+}
+@media(max-width:740px){.admin-grid{grid-template-columns:1fr}}
+.admin-box{
+  background:var(--surface-alt);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:14px;
+}
+.admin-list{
+  max-height:420px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  margin-top:10px;
+}
+.admin-item{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:9px;
+  padding:9px 11px;
+  font-size:.84rem;
+}
+.badge{
+  display:inline-block;
+  padding:2px 7px;
+  border-radius:6px;
+  font-size:.74rem;
+  font-weight:700;
+}
+.badge.live{background:#dcfce7;color:#15803d}
+.badge.win{background:#dbeafe;color:#1d4ed8}
+.badge.dead{background:#fee2e2;color:#b91c1c}
 </style>
 </head>
 <body>
 
-<main>
+<div id="admin-root" hidden></div>
+
+<main id="game-root">
   <header>
     <div class="brand">
       <div class="logo">🔑</div>
@@ -449,6 +503,9 @@ footer.about h2{
 </div>
 
 <script>
+const DB = "https://jelszojatek-default-rtdb.europe-west1.firebasedatabase.app";
+const API_KEY = "AIzaSyA6czZdcFd-QlnLK3bxWAFh88MxUgPYFWM";
+
 function low(s) {
   return s.toLocaleLowerCase("hu");
 }
@@ -499,6 +556,12 @@ function formatTime(sec) {
   const m = String(Math.floor(sec / 60)).padStart(2, "0");
   const s = String(sec % 60).padStart(2, "0");
   return m + ":" + s;
+}
+
+function esc(str) {
+  return String(str || "").replace(/[&<>"']/g, function(m) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+  });
 }
 
 const year = new Date().getFullYear();
@@ -871,14 +934,16 @@ const NEWS = [
 
 let usedIds = new Set();
 let roundNum = 1;
+let customPool = [];
 
 function buildRules() {
-  let available = POOL_RULES.filter(function(r) {
+  const fullPool = POOL_RULES.concat(customPool);
+  let available = fullPool.filter(function(r) {
     return !usedIds.has(r.id);
   });
   if (available.length < 12) {
     usedIds.clear();
-    available = POOL_RULES.slice();
+    available = fullPool.slice();
   }
   const shuffled = available.sort(function() {
     return Math.random() - 0.5;
@@ -897,7 +962,213 @@ function buildRules() {
   return CORE_RULES.concat(picked);
 }
 
+/* ---------------- ADMIN NÉZET (FIREBASE AUTH) ---------------- */
+function initAdmin() {
+  document.getElementById("game-root").hidden = true;
+  const root = document.getElementById("admin-root");
+  root.hidden = false;
+
+  const token = sessionStorage.getItem("jj_fb_token");
+
+  if (!token) {
+    root.innerHTML =
+      '<div class="admin-panel" style="max-width:400px;text-align:center">' +
+        '<h2>🔐 JelszóJáték Admin</h2>' +
+        '<p style="color:var(--muted);font-size:.9rem">Lépj be a Firebase-ben létrehozott admin e-mail címeddel és jelszavaddal.</p>' +
+        '<input type="email" id="adm-email" placeholder="Admin e-mail..." style="margin-bottom:8px">' +
+        '<input type="password" id="adm-pw" placeholder="Admin jelszó..." style="margin-bottom:10px">' +
+        '<button id="adm-login" style="width:100%">Belépés</button>' +
+      '</div>';
+
+    document.getElementById("adm-login").onclick = function() {
+      const email = document.getElementById("adm-email").value.trim();
+      const password = document.getElementById("adm-pw").value;
+      if (!email || !password) return alert("Add meg az e-mail címet és a jelszót!");
+
+      fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
+      }).then(function(r) { return r.json(); }).then(function(data) {
+        if (data.idToken) {
+          sessionStorage.setItem("jj_fb_token", data.idToken);
+          initAdmin();
+        } else {
+          alert("Sikertelen belépés: " + (data.error ? data.error.message : "Hibás adatok"));
+        }
+      }).catch(function() {
+        alert("Hálózati hiba a belépés során.");
+      });
+    };
+    return;
+  }
+
+  root.innerHTML =
+    '<div class="admin-panel">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">' +
+        '<h2 style="margin:0">🛠️ JelszóJáték Admin</h2>' +
+        '<div style="display:flex;gap:8px">' +
+          '<button id="adm-refresh" class="secondary">↻ Frissítés</button>' +
+          '<button id="adm-logout" class="secondary">Kijelentkezés</button>' +
+          '<a href="?" style="text-decoration:none"><button class="secondary" type="button">← Játék</button></a>' +
+        '</div>' +
+      '</div>' +
+      '<div id="adm-top-stats" style="margin-top:12px;font-weight:700">Betöltés...</div>' +
+      '<div class="admin-grid">' +
+        '<div class="admin-box">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center">' +
+            '<b>👥 Játékosok és menetek</b>' +
+            '<button id="adm-clear-runs" class="danger" style="padding:4px 8px;font-size:.75rem">Lista ürítése</button>' +
+          '</div>' +
+          '<div class="admin-list" id="adm-runs">Betöltés...</div>' +
+        '</div>' +
+        '<div class="admin-box">' +
+          '<b>➕ Új feladat hozzáadása</b>' +
+          '<div style="display:flex;flex-direction:column;gap:7px;margin-top:8px">' +
+            '<input type="text" id="new-text" placeholder="Feladat szövege (pl. Legyen benne a kolbász szó.)">' +
+            '<input type="text" id="new-sub" placeholder="Vicces megjegyzés (pl. A csabai az igazi.)">' +
+            '<input type="text" id="new-hint" placeholder="Tipp szövege (pl. Írd bele: kolbász)">' +
+            '<input type="text" id="new-match" placeholder="Kötelező szó/szöveg a jelszóban (pl. kolbász)">' +
+            '<button id="adm-add-rule">+ Feladat mentése</button>' +
+          '</div>' +
+          '<hr style="border:0;border-top:1px solid var(--border);margin:14px 0">' +
+          '<b>📋 Feladatok (<span id="adm-rule-count">0</span> db)</b>' +
+          '<div class="admin-list" id="adm-rules" style="max-height:240px"></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  document.getElementById("adm-logout").onclick = function() {
+    sessionStorage.removeItem("jj_fb_token");
+    initAdmin();
+  };
+
+  function handleAuthError(r) {
+    if (r.status === 401 || r.status === 403) {
+      sessionStorage.removeItem("jj_fb_token");
+      alert("A munkamenet lejárt vagy nincs jogosultságod. Lépj be újra!");
+      initAdmin();
+      throw new Error("auth");
+    }
+    return r.json();
+  }
+
+  function loadAdminData() {
+    Promise.all([
+      fetch(DB + "/stats.json").then(function(r) { return r.json(); }),
+      fetch(DB + "/runs.json").then(function(r) { return r.json(); }),
+      fetch(DB + "/custom_rules.json").then(function(r) { return r.json(); })
+    ]).then(function(res) {
+      const st = res[0] || {};
+      const runsObj = res[1] || {};
+      const customObj = res[2] || {};
+      const now = Date.now();
+
+      const runs = Object.keys(runsObj).map(function(k) {
+        return Object.assign({ key: k }, runsObj[k]);
+      }).sort(function(a, b) {
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+
+      const activeCount = runs.filter(function(r) {
+        return r.status === "playing" && (now - (r.updatedAt || 0) < 35000);
+      }).length;
+
+      document.getElementById("adm-top-stats").innerHTML =
+        '🟢 Épp játszik: ' + activeCount + ' fő · 📅 Mai látogatók: ' + (st.today || 0) + ' · 🌍 Összes látogató: ' + (st.total || 0);
+
+      document.getElementById("adm-runs").innerHTML = runs.length === 0
+        ? '<small style="color:var(--muted)">Még nincs rögzített játékmenet.</small>'
+        : runs.map(function(r) {
+            const isOnline = r.status === "playing" && (now - (r.updatedAt || 0) < 35000);
+            let badge = '<span class="badge dead">Kilépett / Feladta</span>';
+            if (isOnline) badge = '<span class="badge live">🟢 Épp játszik</span>';
+            else if (r.status === "win") badge = '<span class="badge win">🏆 Megnyerte</span>';
+            else if (r.status === "timeout") badge = '<span class="badge dead">⏰ Lejárt az idő</span>';
+
+            return '<div class="admin-item">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center">' +
+                '<b>' + esc(r.player || "Játékos") + '</b>' + badge +
+              '</div>' +
+              '<div style="color:var(--muted);margin-top:4px">' +
+                '🕒 Belépett: <b>' + esc(r.startedAt || "-") + '</b> · ' +
+                '✅ Szabályok: <b>' + (r.done || 0) + '/15</b> · ' +
+                '⏱️ Idő: ' + formatTime(r.elapsed || 0) + ' · 💡 Tippek: ' + (r.hints || 0) +
+              '</div>' +
+            '</div>';
+          }).join("");
+
+      const customList = Object.keys(customObj).map(function(k) {
+        return Object.assign({ fbKey: k }, customObj[k]);
+      });
+      const allRules = CORE_RULES.concat(POOL_RULES, customList);
+      document.getElementById("adm-rule-count").textContent = allRules.length;
+
+      document.getElementById("adm-rules").innerHTML =
+        customList.map(function(r) {
+          return '<div class="admin-item" style="border-left:3px solid var(--primary)">' +
+            '<div style="display:flex;justify-content:space-between;gap:6px">' +
+              '<span><b>[Saját]</b> ' + esc(r.text) + ' <small style="color:var(--muted)">(szó: ' + esc(r.match) + ')</small></span>' +
+              '<button class="danger del-rule" data-key="' + r.fbKey + '" style="padding:2px 7px;font-size:.72rem">Törlés</button>' +
+            '</div>' +
+          '</div>';
+        }).join("") +
+        CORE_RULES.concat(POOL_RULES).map(function(r, idx) {
+          return '<div class="admin-item"><b>' + (idx + 1) + '.</b> ' + esc(r.text) + '</div>';
+        }).join("");
+
+      document.querySelectorAll(".del-rule").forEach(function(btn) {
+        btn.onclick = function() {
+          fetch(DB + "/custom_rules/" + btn.dataset.key + ".json?auth=" + encodeURIComponent(token), {
+            method: "DELETE"
+          }).then(handleAuthError).then(loadAdminData).catch(function() {});
+        };
+      });
+    });
+  }
+
+  document.getElementById("adm-add-rule").onclick = function() {
+    const text = document.getElementById("new-text").value.trim();
+    const sub = document.getElementById("new-sub").value.trim() || "Egyedi kihívás.";
+    const hint = document.getElementById("new-hint").value.trim() || "Írd bele a kért szót.";
+    const match = document.getElementById("new-match").value.trim();
+    if (!text || !match) return alert("A feladat szövegét és a kötelező szót is add meg!");
+
+    fetch(DB + "/custom_rules.json?auth=" + encodeURIComponent(token), {
+      method: "POST",
+      body: JSON.stringify({ id: "u_" + Date.now(), text: text, sub: sub, hint: hint, match: match })
+    }).then(handleAuthError).then(function() {
+      document.getElementById("new-text").value = "";
+      document.getElementById("new-sub").value = "";
+      document.getElementById("new-hint").value = "";
+      document.getElementById("new-match").value = "";
+      loadAdminData();
+    }).catch(function() {});
+  };
+
+  document.getElementById("adm-clear-runs").onclick = function() {
+    if (confirm("Biztosan törlöd az összes rögzített menetet?")) {
+      fetch(DB + "/runs.json?auth=" + encodeURIComponent(token), {
+        method: "DELETE"
+      }).then(handleAuthError).then(loadAdminData).catch(function() {});
+    }
+  };
+
+  document.getElementById("adm-refresh").onclick = loadAdminData;
+  loadAdminData();
+  setInterval(loadAdminData, 10000);
+}
+
+/* ---------------- JÁTÉK INDÍTÁSA ---------------- */
 if (typeof document !== "undefined") {
+  if (new URLSearchParams(window.location.search).has("admin")) {
+    initAdmin();
+  } else {
+    startGame();
+  }
+}
+
+function startGame() {
   const $ = function(id) { return document.getElementById(id); };
   const pw = $("pw");
   const re = $("re");
@@ -915,6 +1186,52 @@ if (typeof document !== "undefined") {
   let n = Math.floor(Math.random() * NEWS.length);
   let elapsedSec = 0;
   let gameActive = true;
+
+  const runId = "r_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+  const playerName = "Játékos #" + (Math.floor(Math.random() * 9000) + 1000);
+  const startedAt = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  let runStatus = "playing";
+
+  fetch(DB + "/custom_rules.json").then(function(r) { return r.json(); }).then(function(data) {
+    if (!data) return;
+    customPool = Object.keys(data).map(function(k) {
+      const item = data[k];
+      return {
+        id: item.id || k,
+        text: item.text,
+        sub: item.sub || "",
+        hint: item.hint || "",
+        fn: function(s) { return low(s).includes(low(item.match)); }
+      };
+    });
+    if (pw.value.length === 0) {
+      usedIds.clear();
+      RULES = buildRules();
+      render();
+    }
+  }).catch(function() {});
+
+  function syncRun() {
+    const s = pw.value;
+    const done = RULES.filter(function(r) { return r.fn(s); }).length;
+    fetch(DB + "/runs/" + runId + ".json", {
+      method: "PUT",
+      body: JSON.stringify({
+        player: playerName,
+        startedAt: startedAt,
+        done: done,
+        elapsed: elapsedSec,
+        hints: hintedIds.size,
+        status: runStatus,
+        updatedAt: Date.now()
+      })
+    }).catch(function() {});
+  }
+
+  syncRun();
+  setInterval(function() {
+    if (gameActive) syncRun();
+  }, 15000);
 
   setInterval(function() {
     if (gameActive) {
@@ -1000,6 +1317,8 @@ if (typeof document !== "undefined") {
 
   function openSummary(status) {
     gameActive = false;
+    runStatus = status;
+    syncRun();
     clearInterval(bossTimer);
     $("boss").style.display = "none";
     $("delay").style.display = "none";
@@ -1092,6 +1411,7 @@ if (typeof document !== "undefined") {
     beaten = null;
     elapsedSec = 0;
     gameActive = true;
+    runStatus = "playing";
     $("timer-badge").textContent = "⏱️ 00:00";
     delayTrigger = Math.floor(Math.random() * 8) + 5;
     pw.value = "";
@@ -1099,6 +1419,7 @@ if (typeof document !== "undefined") {
     $("summary").style.display = "none";
     $("boss").style.display = "none";
     render();
+    syncRun();
     pw.focus();
   }
 
@@ -1158,7 +1479,6 @@ if (typeof document !== "undefined") {
   };
 
   (function() {
-    const DB = "https://jelszojatek-default-rtdb.europe-west1.firebasedatabase.app";
     const sid = Math.random().toString(36).slice(2) + Date.now().toString(36);
     const today = new Date().toISOString().slice(0, 10);
     const key = "jj_fb_visited";
@@ -1190,6 +1510,10 @@ if (typeof document !== "undefined") {
 
     window.addEventListener("beforeunload", function() {
       fetch(DB + "/online/" + sid + ".json", { method: "DELETE", keepalive: true });
+      if (runStatus === "playing") {
+        runStatus = "left";
+        syncRun();
+      }
     });
 
     fetch(DB + "/stats.json").then(function(r) {
