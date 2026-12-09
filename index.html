@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JelszóJáték – A lehetetlen jelszó játék magyarul (The Password Game)</title>
 <meta name="description" content="Játssz a JelszóJátékkal! A népszerű The Password Game magyar változata: teljesíts 15 egyre abszurdabb biztonsági szabályt, és alkosd meg a lehetetlen jelszót.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1917'/%3E%3Ccircle cx='24' cy='24' r='11' fill='none' stroke='%23ea580c' stroke-width='6'/%3E%3Cpath d='M32 32 L50 50 M43 43 L49 37 M48 48 L54 42' stroke='%23ea580c' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1917'/%3E%3Ccircle cx='24' cy='24' r='11' fill='none' stroke='%23ea580c' stroke-width='6'/%3E%3Cpath d='M32 32 L50 50 M43 43 L49 37 M48 48 L54 42' stroke='%23ea580c' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#f4f1ea;
@@ -35,7 +37,30 @@ body{
   min-height:100vh;
   transition:background-color .3s ease;
 }
+#fx-layer{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:1;
+}
+.fx-particle{
+  position:fixed;
+  top:-30px;
+  user-select:none;
+  animation-name:fxFall;
+  animation-timing-function:linear;
+  animation-iteration-count:infinite;
+}
+@keyframes fxFall{
+  0%{transform:translateY(-30px) rotate(0deg);opacity:0}
+  10%{opacity:.85}
+  90%{opacity:.85}
+  100%{transform:translateY(105vh) rotate(360deg);opacity:0}
+}
 .season-banner{
+  position:relative;
+  z-index:2;
   display:none;
   text-align:center;
   padding:9px 14px;
@@ -47,6 +72,8 @@ body{
   box-shadow:0 2px 8px rgba(0,0,0,.08);
 }
 main{
+  position:relative;
+  z-index:2;
   max-width:720px;
   margin:0 auto;
   padding:24px 18px 50px;
@@ -105,13 +132,13 @@ h1 span{
   font-size:.92rem;
   color:var(--muted);
 }
-.mode-tabs{
+.mode-tabs, .lb-tabs{
   display:flex;
   gap:8px;
   flex-wrap:wrap;
   margin-bottom:14px;
 }
-.mode-btn{
+.mode-btn, .lb-tab{
   background:var(--surface);
   border:1.5px solid var(--border);
   color:var(--ink);
@@ -120,8 +147,13 @@ h1 span{
   font-size:.84rem;
   font-weight:700;
 }
-.mode-btn:hover{background:#ede9e0}
-.mode-btn.active{
+.lb-tab{
+  padding:5px 10px;
+  font-size:.78rem;
+  border-radius:8px;
+}
+.mode-btn:hover, .lb-tab:hover{background:#ede9e0}
+.mode-btn.active, .lb-tab.active{
   background:var(--ink);
   border-color:var(--ink);
   color:#fff;
@@ -440,6 +472,8 @@ footer.about h2{
   text-align:left;
 }
 .admin-panel{
+  position:relative;
+  z-index:2;
   max-width:900px;
   margin:24px auto;
   padding:20px;
@@ -490,6 +524,7 @@ footer.about h2{
 </head>
 <body>
 
+<div id="fx-layer"></div>
 <div id="season-banner" class="season-banner"></div>
 <div id="admin-root" hidden></div>
 
@@ -500,7 +535,7 @@ footer.about h2{
       <h1>Jelszó<span>Játék</span></h1>
     </div>
     <div class="header-actions">
-      <button id="sound-toggle" class="secondary" type="button" title="Hangeffektek">🔊</button>
+      <button id="sound-toggle" class="secondary" type="button" title="Zene és hangeffektek">🎵</button>
       <span class="pill" id="round-badge">1. kör</span>
       <span class="pill" id="timer-badge">⏱️ 00:00</span>
       <button id="giveup" class="danger" type="button">🏳️ Feladom</button>
@@ -548,6 +583,12 @@ footer.about h2{
       <span>🏆 Ranglista (Top 10)</span>
       <button id="lb-refresh" class="secondary" type="button" style="padding:4px 9px;font-size:.76rem">↻ Frissítés</button>
     </h2>
+    <div class="lb-tabs">
+      <button type="button" class="lb-tab active" data-filter="all">Összes</button>
+      <button type="button" class="lb-tab" data-filter="classic">🎲 Klasszikus</button>
+      <button type="button" class="lb-tab" data-filter="daily">📅 Napi kihívás</button>
+      <button type="button" class="lb-tab" data-filter="endless">♾️ Végtelen</button>
+    </div>
     <div style="overflow-x:auto">
       <table class="lb-table">
         <thead>
@@ -648,7 +689,10 @@ footer.about h2{
 const DB = "https://jelszojatek-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY = "AIzaSyA6czZdcFd-QlnLK3bxWAFh88MxUgPYFWM";
 
-/* ---------------- SZEZONÁLIS TÉMÁK ---------------- */
+let activeThemeKey = "default";
+let currentLbFilter = "all";
+
+/* ---------------- SZEZONÁLIS TÉMÁK & ANIMÁCIÓ ---------------- */
 const THEMES = {
   default: {
     name: "Alapértelmezett",
@@ -659,7 +703,8 @@ const THEMES = {
     border: "#e7e2d8",
     logo: "🔑",
     banner: "",
-    bannerBg: "#ea580c"
+    bannerBg: "#ea580c",
+    fx: "none"
   },
   christmas: {
     name: "🎄 Karácsonyi",
@@ -670,7 +715,8 @@ const THEMES = {
     border: "#cde0d6",
     logo: "🎄",
     banner: "🎄 Kellemes karácsonyi ünnepeket kíván a JelszóJáték! ❄️",
-    bannerBg: "#15803d"
+    bannerBg: "#15803d",
+    fx: "snow"
   },
   newyear: {
     name: "🎆 Újévi (Szilveszter)",
@@ -681,7 +727,8 @@ const THEMES = {
     border: "#ddd6fe",
     logo: "🎆",
     banner: "🎆 Boldog új évet kívánunk! Sok sikert a jelszavakhoz! 🥂",
-    bannerBg: "#4c1d95"
+    bannerBg: "#4c1d95",
+    fx: "confetti"
   },
   easter: {
     name: "🐰 Húsvéti",
@@ -692,7 +739,8 @@ const THEMES = {
     border: "#fde68a",
     logo: "🐰",
     banner: "🐰 Kellemes húsvéti ünnepeket kívánunk! 🌸",
-    bannerBg: "#059669"
+    bannerBg: "#059669",
+    fx: "none"
   },
   halloween: {
     name: "🎃 Halloween",
@@ -703,7 +751,8 @@ const THEMES = {
     border: "#fed7aa",
     logo: "🎃",
     banner: "🎃 Borzongatóan jó játékot kívánunk Halloween alkalmából! 👻",
-    bannerBg: "#1c1917"
+    bannerBg: "#1c1917",
+    fx: "none"
   },
   summer: {
     name: "☀️ Nyári",
@@ -714,12 +763,48 @@ const THEMES = {
     border: "#bae6fd",
     logo: "☀️",
     banner: "☀️ Kellemes nyarat és jó kikapcsolódást kíván a JelszóJáték! 🏖️",
-    bannerBg: "#0284c7"
+    bannerBg: "#0284c7",
+    fx: "none"
   }
 };
 
+function renderThemeParticles(fxType) {
+  const layer = document.getElementById("fx-layer");
+  if (!layer) return;
+  layer.innerHTML = "";
+  if (fxType === "none") return;
+
+  const count = 26;
+  const confettiColors = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#8b5cf6", "#ec4899"];
+
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement("div");
+    el.className = "fx-particle";
+    const left = Math.random() * 100;
+    const dur = 6 + Math.random() * 7;
+    const delay = -Math.random() * 12;
+
+    el.style.left = left + "vw";
+    el.style.animationDuration = dur + "s";
+    el.style.animationDelay = delay + "s";
+
+    if (fxType === "snow") {
+      el.textContent = "❄";
+      el.style.color = "#60a5fa";
+      el.style.fontSize = (10 + Math.random() * 12) + "px";
+    } else if (fxType === "confetti") {
+      el.style.width = (6 + Math.random() * 5) + "px";
+      el.style.height = (10 + Math.random() * 6) + "px";
+      el.style.borderRadius = "2px";
+      el.style.backgroundColor = confettiColors[i % confettiColors.length];
+    }
+    layer.appendChild(el);
+  }
+}
+
 function applyTheme(themeKey) {
-  const t = THEMES[themeKey] || THEMES.default;
+  activeThemeKey = THEMES[themeKey] ? themeKey : "default";
+  const t = THEMES[activeThemeKey];
   const root = document.documentElement;
   root.style.setProperty("--bg", t.bg);
   root.style.setProperty("--bg-pattern", t.pattern);
@@ -741,6 +826,127 @@ function applyTheme(themeKey) {
       bannerEl.style.display = "none";
     }
   }
+  renderThemeParticles(t.fx);
+}
+
+/* ---------------- HANG RENDSZER (ZENE + EFFEKTEK) ---------------- */
+let audioMode = Number(localStorage.getItem("jj_audio_mode"));
+if (isNaN(audioMode)) audioMode = 2;
+
+let audioCtx = null;
+let musicInterval = null;
+let noteIndex = 0;
+
+const NOTE_FREQ = {
+  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+  C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, R: 0
+};
+
+const MELODIES = {
+  christmas: [
+    ["E4",1],["E4",1],["E4",2],
+    ["E4",1],["E4",1],["E4",2],
+    ["E4",1],["G4",1],["C4",1.5],["D4",0.5],["E4",3],["R",1],
+    ["F4",1],["F4",1],["F4",1.5],["F4",0.5],
+    ["F4",1],["E4",1],["E4",1],["E4",0.5],["E4",0.5],
+    ["E4",1],["D4",1],["D4",1],["E4",1],["D4",2],["G4",2],["R",1]
+  ],
+  newyear: [
+    ["C4",1],["F4",1.5],["F4",0.5],["F4",1],["A4",1],
+    ["G4",1.5],["F4",0.5],["G4",1],["A4",1],
+    ["F4",1.5],["F4",0.5],["A4",1],["C5",1],
+    ["D5",3],["R",1],
+    ["D5",1],["C5",1.5],["A4",0.5],["A4",1],["F4",1],
+    ["G4",1.5],["F4",0.5],["G4",1],["A4",1],
+    ["F4",1.5],["D4",0.5],["D4",1],["C4",1],
+    ["F4",3],["R",1]
+  ],
+  default: [
+    ["C4",1],["E4",1],["G4",1],["E4",1],
+    ["A4",1],["G4",1],["E4",2],
+    ["D4",1],["F4",1],["A4",1],["F4",1],
+    ["G4",2],["E4",2],["R",1]
+  ]
+};
+
+function ensureAudioCtx() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(function() {});
+  }
+}
+
+function playTone(freq, type, dur, vol) {
+  if (audioMode === 0 || !freq) return;
+  try {
+    ensureAudioCtx();
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol || 0.06, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function startBgMusic() {
+  clearInterval(musicInterval);
+  if (audioMode !== 2) return;
+  noteIndex = 0;
+
+  musicInterval = setInterval(function() {
+    if (audioMode !== 2 || document.hidden) return;
+    const song = MELODIES[activeThemeKey] || MELODIES.default;
+    const step = song[noteIndex % song.length];
+    noteIndex++;
+    const freq = NOTE_FREQ[step[0]] || 0;
+    const dur = (step[1] || 1) * 0.34;
+    if (freq > 0) {
+      playTone(freq, "triangle", dur, 0.032);
+    }
+  }, 380);
+}
+
+function stopBgMusic() {
+  clearInterval(musicInterval);
+}
+
+function updateSoundBtn(btn) {
+  if (!btn) return;
+  if (audioMode === 2) {
+    btn.textContent = "🎵";
+    btn.title = "Zene és effektek bekapcsolva";
+  } else if (audioMode === 1) {
+    btn.textContent = "🔊";
+    btn.title = "Csak hangeffektek";
+  } else {
+    btn.textContent = "🔇";
+    btn.title = "Némítva";
+  }
+}
+
+["click", "keydown"].forEach(function(ev) {
+  window.addEventListener(ev, function unlockAudio() {
+    ensureAudioCtx();
+    if (audioMode === 2 && !musicInterval) startBgMusic();
+    window.removeEventListener(ev, unlockAudio);
+  }, { once: true });
+});
+
+function sfxGreen() { playTone(660, "sine", 0.14, 0.07); }
+function sfxAlarm() { playTone(220, "sawtooth", 0.25, 0.09); }
+function sfxWin() {
+  playTone(523, "triangle", 0.15, 0.09);
+  setTimeout(function() { playTone(659, "triangle", 0.15, 0.09); }, 110);
+  setTimeout(function() { playTone(784, "triangle", 0.3, 0.1); }, 220);
 }
 
 fetch(DB + "/settings.json").then(function(r) { return r.json(); }).then(function(cfg) {
@@ -757,34 +963,6 @@ const EMOJI_BUG = "\uD83D\uDC1B";
 const UPPER_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ\u00C1\u00C9\u00CD\u00D3\u00D6\u0150\u00DA\u00DC\u0170";
 const LOWER_CHARS = "abcdefghijklmnopqrstuvwxyz\u00E1\u00E9\u00ED\u00F3\u00F6\u0151\u00FA\u00FC\u0171";
 const ALL_LETTERS = UPPER_CHARS + LOWER_CHARS;
-
-let soundOn = localStorage.getItem("jj_sound") !== "0";
-let audioCtx = null;
-
-function playTone(freq, type, dur, vol) {
-  if (!soundOn) return;
-  try {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type || "sine";
-    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    gain.gain.setValueAtTime(vol || 0.08, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start();
-    osc.stop(audioCtx.currentTime + dur);
-  } catch (e) {}
-}
-
-function sfxGreen() { playTone(660, "sine", 0.14, 0.07); }
-function sfxAlarm() { playTone(220, "sawtooth", 0.25, 0.09); }
-function sfxWin() {
-  playTone(523, "triangle", 0.15, 0.09);
-  setTimeout(function() { playTone(659, "triangle", 0.15, 0.09); }, 110);
-  setTimeout(function() { playTone(784, "triangle", 0.3, 0.1); }, 220);
-}
 
 function low(s) { return s.toLocaleLowerCase("hu"); }
 function len(s) { return Array.from(s).length; }
@@ -850,6 +1028,14 @@ function esc(str) {
 function seededRandom(seed) {
   const x = Math.sin(seed) * 10000;
   return x - Math.floor(x);
+}
+
+// Kiszámítja a pontos végső időt (a régi rekordokhoz is hozzáadja a lesés büntetést)
+function getEffectiveElapsed(item) {
+  const base = Number(item.elapsed) || 0;
+  const peeks = Number(item.peeks) || 0;
+  if (item.penaltyApplied) return base;
+  return base + (peeks * 10);
 }
 
 const year = new Date().getFullYear();
@@ -1041,7 +1227,7 @@ function initAdmin() {
       "<div id='adm-top-stats' style='margin-top:12px;font-weight:700'>Betöltés...</div>" +
 
       "<div class='admin-box' style='margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>" +
-        "<div><b>🎨 Oldal téma / Szezonális háttér</b><br><small style='color:var(--muted)'>Azonnal átállítja a hátteret és az ünnepi köszöntőt minden látogatónál.</small></div>" +
+        "<div><b>🎨 Oldal téma / Szezonális háttér & zene</b><br><small style='color:var(--muted)'>Azonnal átállítja a hátteret, az ünnepi köszöntőt és a zenét minden látogatónál.</small></div>" +
         "<div style='display:flex;gap:8px;align-items:center;min-width:260px'>" +
           "<select id='adm-theme-select'>" + themeOptions + "</select>" +
           "<button id='adm-save-theme' style='white-space:nowrap'>Mentés</button>" +
@@ -1056,7 +1242,10 @@ function initAdmin() {
           "</div>" +
           "<div class='admin-list' id='adm-runs' style='max-height:220px'>Betöltés...</div>" +
           "<hr style='border:0;border-top:1px solid var(--border);margin:14px 0'>" +
-          "<b>Ranglista moderálás</b>" +
+          "<div style='display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap'>" +
+            "<b>Ranglista moderálás</b>" +
+            "<button id='adm-fix-penalties' class='secondary' style='padding:4px 8px;font-size:.74rem'>+10mp/lesés frissítése</button>" +
+          "</div>" +
           "<div class='admin-list' id='adm-lb' style='max-height:220px'>Betöltés...</div>" +
         "</div>" +
         "<div class='admin-box'>" +
@@ -1099,6 +1288,30 @@ function initAdmin() {
       applyTheme(selected);
       alert("Téma sikeresen mentve és aktiválva az oldalon!");
     }).catch(function() {});
+  };
+
+  document.getElementById("adm-fix-penalties").onclick = function() {
+    fetch(DB + "/leaderboard.json").then(function(r) { return r.json(); }).then(function(lbObj) {
+      if (!lbObj) return alert("Üres a ranglista.");
+      const updates = {};
+      let count = 0;
+      Object.keys(lbObj).forEach(function(k) {
+        const item = lbObj[k];
+        if (!item.penaltyApplied) {
+          const newElapsed = (Number(item.elapsed) || 0) + ((Number(item.peeks) || 0) * 10);
+          updates[k] = Object.assign({}, item, { elapsed: newElapsed, penaltyApplied: true });
+          count++;
+        }
+      });
+      if (count === 0) return alert("Minden rekord ideje már tartalmazza a lesés büntetést!");
+      fetch(DB + "/leaderboard.json?auth=" + encodeURIComponent(token), {
+        method: "PATCH",
+        body: JSON.stringify(updates)
+      }).then(handleAuthError).then(function() {
+        alert(count + " db rekord ideje frissítve a +10 mp/lesés büntetéssel!");
+        loadAdminData();
+      }).catch(function() {});
+    });
   };
 
   function loadAdminData() {
@@ -1156,13 +1369,13 @@ function initAdmin() {
 
       const lbList = Object.keys(lbObj).map(function(k) {
         return Object.assign({ fbKey: k }, lbObj[k]);
-      }).sort(function(a, b) { return (a.elapsed || 9999) - (b.elapsed || 9999); });
+      }).sort(function(a, b) { return getEffectiveElapsed(a) - getEffectiveElapsed(b); });
 
       document.getElementById("adm-lb").innerHTML = lbList.length === 0
         ? "<small style='color:var(--muted)'>Üres a ranglista.</small>"
         : lbList.map(function(item) {
             return "<div class='admin-item' style='display:flex;justify-content:space-between;align-items:center'>" +
-              "<span><b>" + esc(item.name) + "</b> (" + formatTime(item.elapsed || 0) + ", lesés: " + (item.peeks || 0) + ")</span>" +
+              "<span><b>" + esc(item.name) + "</b> (" + formatTime(getEffectiveElapsed(item)) + ", lesés: " + (item.peeks || 0) + ")</span>" +
               "<button class='danger del-lb' data-key='" + item.fbKey + "' style='padding:2px 7px;font-size:.72rem'>Törlés</button>" +
             "</div>";
           }).join("");
@@ -1245,9 +1458,22 @@ function loadLeaderboard() {
       body.innerHTML = "<tr><td colspan='6' style='color:var(--muted)'>Még nincs rekord. Legyél te az első!</td></tr>";
       return;
     }
-    const list = Object.keys(data).map(function(k) { return data[k]; }).sort(function(a, b) {
+    let list = Object.keys(data).map(function(k) { return data[k]; });
+
+    if (currentLbFilter !== "all") {
+      list = list.filter(function(item) {
+        return (item.mode || "classic") === currentLbFilter;
+      });
+    }
+
+    if (list.length === 0) {
+      body.innerHTML = "<tr><td colspan='6' style='color:var(--muted)'>Ebben a módban még nincs rekord.</td></tr>";
+      return;
+    }
+
+    list = list.sort(function(a, b) {
       if ((b.rules || 15) !== (a.rules || 15)) return (b.rules || 15) - (a.rules || 15);
-      return (a.elapsed || 9999) - (b.elapsed || 9999);
+      return getEffectiveElapsed(a) - getEffectiveElapsed(b);
     }).slice(0, 10);
 
     const medals = ["1.", "2.", "3."];
@@ -1265,7 +1491,7 @@ function loadLeaderboard() {
         "<td><b>" + (medals[idx] || (idx + 1) + ".") + "</b></td>" +
         "<td><b>" + esc(item.name) + "</b></td>" +
         "<td>" + modeText + "</td>" +
-        "<td><b>" + formatTime(item.elapsed || 0) + "</b></td>" +
+        "<td><b>" + formatTime(getEffectiveElapsed(item)) + "</b></td>" +
         "<td>" + (item.peeks || 0) + "x</td>" +
         "<td>" + (item.hints || 0) + "</td>" +
       "</tr>";
@@ -1333,15 +1559,28 @@ function startGame() {
     }).catch(function() {});
   });
 
-  $("sound-toggle").textContent = soundOn ? "🔊" : "🔇";
-  $("sound-toggle").onclick = function() {
-    soundOn = !soundOn;
-    localStorage.setItem("jj_sound", soundOn ? "1" : "0");
-    $("sound-toggle").textContent = soundOn ? "🔊" : "🔇";
+  const soundBtn = $("sound-toggle");
+  updateSoundBtn(soundBtn);
+  soundBtn.onclick = function() {
+    ensureAudioCtx();
+    audioMode = (audioMode + 2) % 3;
+    localStorage.setItem("jj_audio_mode", String(audioMode));
+    updateSoundBtn(soundBtn);
+    if (audioMode === 2) startBgMusic();
+    else stopBgMusic();
   };
 
   loadLeaderboard();
   $("lb-refresh").onclick = loadLeaderboard;
+
+  document.querySelectorAll(".lb-tab").forEach(function(tab) {
+    tab.onclick = function() {
+      document.querySelectorAll(".lb-tab").forEach(function(t) { t.classList.remove("active"); });
+      tab.classList.add("active");
+      currentLbFilter = tab.dataset.filter;
+      loadLeaderboard();
+    };
+  });
 
   document.querySelectorAll(".mode-btn").forEach(function(btn) {
     btn.onclick = function() {
@@ -1635,6 +1874,7 @@ function startGame() {
         elapsed: elapsedSec,
         peeks: 5 - peeksLeft,
         hints: hintedIds.size,
+        penaltyApplied: true,
         date: new Date().toISOString().slice(0, 10)
       })
     }).then(function() {
