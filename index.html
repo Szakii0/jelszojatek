@@ -117,6 +117,30 @@ h1 span{
   align-items:center;
   flex-wrap:wrap;
 }
+.audio-box{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  background:var(--surface);
+  border:1px solid var(--border);
+  padding:3px 9px 3px 4px;
+  border-radius:9px;
+}
+.audio-box button{
+  padding:4px 7px;
+  border:0;
+  background:transparent;
+}
+.audio-box button:hover{
+  background:#ede9e0;
+}
+#vol-slider{
+  width:68px;
+  accent-color:var(--primary);
+  cursor:pointer;
+  margin:0;
+  padding:0;
+}
 .pill{
   background:var(--surface);
   border:1px solid var(--border);
@@ -534,7 +558,10 @@ footer.about h2{
       <h1>Jelszó<span>Játék</span></h1>
     </div>
     <div class="header-actions">
-      <button id="sound-toggle" class="secondary" type="button" title="Zene és hangeffektek">🎵</button>
+      <div class="audio-box" id="audio-box" title="Hangerő és zene vezérlése">
+        <button id="sound-toggle" class="secondary" type="button">🎵</button>
+        <input type="range" id="vol-slider" min="0" max="100" value="50" aria-label="Hangerő">
+      </div>
       <span class="pill" id="round-badge">1. kör</span>
       <span class="pill" id="timer-badge">⏱️ 00:00</span>
       <button id="giveup" class="danger" type="button">🏳️ Feladom</button>
@@ -828,9 +855,12 @@ function applyTheme(themeKey) {
   renderThemeParticles(t.fx);
 }
 
-/* ---------------- HANG RENDSZER (ZENE + EFFEKTEK) ---------------- */
+/* ---------------- HANG RENDSZER (ZENE + EFFEKTEK + HANGERŐ) ---------------- */
 let audioMode = Number(localStorage.getItem("jj_audio_mode"));
 if (isNaN(audioMode)) audioMode = 2;
+
+let masterVolume = localStorage.getItem("jj_volume") !== null ? Number(localStorage.getItem("jj_volume")) : 0.5;
+let globalAudioDisabled = false;
 
 let audioCtx = null;
 let musicInterval = null;
@@ -878,8 +908,8 @@ function ensureAudioCtx() {
   }
 }
 
-function playTone(freq, type, dur, vol) {
-  if (audioMode === 0 || !freq) return;
+function playTone(freq, type, dur, baseVol) {
+  if (globalAudioDisabled || audioMode === 0 || masterVolume <= 0 || !freq) return;
   try {
     ensureAudioCtx();
     if (!audioCtx) return;
@@ -887,7 +917,8 @@ function playTone(freq, type, dur, vol) {
     const gain = audioCtx.createGain();
     osc.type = type || "sine";
     osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-    gain.gain.setValueAtTime(vol || 0.06, audioCtx.currentTime);
+    const actualVol = Math.max(0.0002, (baseVol || 0.08) * masterVolume);
+    gain.gain.setValueAtTime(actualVol, audioCtx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
@@ -898,18 +929,18 @@ function playTone(freq, type, dur, vol) {
 
 function startBgMusic() {
   clearInterval(musicInterval);
-  if (audioMode !== 2) return;
+  if (globalAudioDisabled || audioMode !== 2) return;
   noteIndex = 0;
 
   musicInterval = setInterval(function() {
-    if (audioMode !== 2 || document.hidden) return;
+    if (globalAudioDisabled || audioMode !== 2 || masterVolume <= 0 || document.hidden) return;
     const song = MELODIES[activeThemeKey] || MELODIES.default;
     const step = song[noteIndex % song.length];
     noteIndex++;
     const freq = NOTE_FREQ[step[0]] || 0;
     const dur = (step[1] || 1) * 0.34;
     if (freq > 0) {
-      playTone(freq, "triangle", dur, 0.032);
+      playTone(freq, "triangle", dur, 0.055);
     }
   }, 380);
 }
@@ -918,38 +949,57 @@ function stopBgMusic() {
   clearInterval(musicInterval);
 }
 
-function updateSoundBtn(btn) {
-  if (!btn) return;
-  if (audioMode === 2) {
-    btn.textContent = "🎵";
-    btn.title = "Zene és effektek bekapcsolva";
-  } else if (audioMode === 1) {
-    btn.textContent = "🔊";
-    btn.title = "Csak hangeffektek";
-  } else {
+function updateAudioUI() {
+  const box = document.getElementById("audio-box");
+  const btn = document.getElementById("sound-toggle");
+  const slider = document.getElementById("vol-slider");
+  if (!btn || !box) return;
+
+  if (globalAudioDisabled) {
+    box.style.display = "none";
+    stopBgMusic();
+    return;
+  }
+  box.style.display = "flex";
+  if (slider) slider.value = Math.round(masterVolume * 100);
+
+  if (audioMode === 0 || masterVolume === 0) {
     btn.textContent = "🔇";
     btn.title = "Némítva";
+  } else if (audioMode === 1) {
+    btn.textContent = "🔊";
+    btn.title = "Csak hangeffektek (" + Math.round(masterVolume * 100) + "%)";
+  } else {
+    btn.textContent = "🎵";
+    btn.title = "Zene és effektek (" + Math.round(masterVolume * 100) + "%)";
   }
 }
 
 ["click", "keydown"].forEach(function(ev) {
   window.addEventListener(ev, function unlockAudio() {
     ensureAudioCtx();
-    if (audioMode === 2 && !musicInterval) startBgMusic();
+    if (!globalAudioDisabled && audioMode === 2 && !musicInterval) startBgMusic();
     window.removeEventListener(ev, unlockAudio);
   }, { once: true });
 });
 
-function sfxGreen() { playTone(660, "sine", 0.14, 0.07); }
-function sfxAlarm() { playTone(220, "sawtooth", 0.25, 0.09); }
+function sfxGreen() { playTone(660, "sine", 0.14, 0.12); }
+function sfxAlarm() { playTone(220, "sawtooth", 0.25, 0.14); }
 function sfxWin() {
-  playTone(523, "triangle", 0.15, 0.09);
-  setTimeout(function() { playTone(659, "triangle", 0.15, 0.09); }, 110);
-  setTimeout(function() { playTone(784, "triangle", 0.3, 0.1); }, 220);
+  playTone(523, "triangle", 0.15, 0.15);
+  setTimeout(function() { playTone(659, "triangle", 0.15, 0.15); }, 110);
+  setTimeout(function() { playTone(784, "triangle", 0.3, 0.18); }, 220);
 }
 
 fetch(DB + "/settings.json").then(function(r) { return r.json(); }).then(function(cfg) {
-  if (cfg && cfg.theme) applyTheme(cfg.theme);
+  if (!cfg) return;
+  if (cfg.theme) applyTheme(cfg.theme);
+  if (typeof cfg.audioDisabled === "boolean") globalAudioDisabled = cfg.audioDisabled;
+  if (cfg.defaultVolume !== undefined && localStorage.getItem("jj_volume") === null) {
+    masterVolume = Math.max(0, Math.min(1, Number(cfg.defaultVolume) / 100));
+  }
+  updateAudioUI();
+  if (globalAudioDisabled) stopBgMusic();
 }).catch(function() {});
 
 const EMOJI_SHIELD = "\uD83D\uDEE1\uFE0F";
@@ -1243,11 +1293,27 @@ function initAdmin() {
       "</div>" +
       "<div id='adm-top-stats' style='margin-top:12px;font-weight:700'>Betöltés...</div>" +
 
-      "<div class='admin-box' style='margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>" +
-        "<div><b>🎨 Oldal téma / Szezonális háttér & zene</b><br><small style='color:var(--muted)'>Azonnal átállítja a hátteret, az ünnepi köszöntőt és a zenét minden látogatónál.</small></div>" +
-        "<div style='display:flex;gap:8px;align-items:center;min-width:260px'>" +
-          "<select id='adm-theme-select'>" + themeOptions + "</select>" +
-          "<button id='adm-save-theme' style='white-space:nowrap'>Mentés</button>" +
+      "<div class='admin-box' style='margin-top:14px;display:flex;flex-direction:column;gap:12px'>" +
+        "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>" +
+          "<div><b>🎨 Oldal téma / Szezonális háttér & zene</b><br><small style='color:var(--muted)'>Azonnal átállítja a hátteret, az ünnepi köszöntőt és a zenét minden látogatónál.</small></div>" +
+          "<div style='display:flex;gap:8px;align-items:center;min-width:260px'>" +
+            "<select id='adm-theme-select'>" + themeOptions + "</select>" +
+          "</div>" +
+        "</div>" +
+        "<hr style='border:0;border-top:1px solid var(--border);margin:0'>" +
+        "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>" +
+          "<div><b>🔊 Globális hang- és hangerőbeállítás</b><br><small style='color:var(--muted)'>Alapértelmezett hangerő beállítása vagy teljes hang tiltása az oldalon.</small></div>" +
+          "<div style='display:flex;gap:12px;align-items:center;flex-wrap:wrap'>" +
+            "<label style='display:flex;align-items:center;gap:6px;font-size:.86rem;font-weight:700;cursor:pointer'>" +
+              "<input type='checkbox' id='adm-audio-mute' style='width:auto'> Hangok teljesen kikapcsolva mindenkinél" +
+            "</label>" +
+            "<div style='display:flex;align-items:center;gap:6px;font-size:.86rem;font-weight:700'>" +
+              "<span>Hangerő:</span>" +
+              "<input type='range' id='adm-default-vol' min='0' max='100' value='50' style='width:100px;accent-color:var(--primary)'>" +
+              "<span id='adm-vol-label' style='min-width:38px'>50%</span>" +
+            "</div>" +
+            "<button id='adm-save-settings' style='white-space:nowrap'>Beállítások mentése</button>" +
+          "</div>" +
         "</div>" +
       "</div>" +
 
@@ -1281,6 +1347,12 @@ function initAdmin() {
       "</div>" +
     "</div>";
 
+  const admVolSlider = document.getElementById("adm-default-vol");
+  const admVolLabel = document.getElementById("adm-vol-label");
+  admVolSlider.oninput = function() {
+    admVolLabel.textContent = admVolSlider.value + "%";
+  };
+
   document.getElementById("adm-logout").onclick = function() {
     sessionStorage.removeItem("jj_fb_token");
     initAdmin();
@@ -1296,14 +1368,21 @@ function initAdmin() {
     return r.json();
   }
 
-  document.getElementById("adm-save-theme").onclick = function() {
-    const selected = document.getElementById("adm-theme-select").value;
+  document.getElementById("adm-save-settings").onclick = function() {
+    const selectedTheme = document.getElementById("adm-theme-select").value;
+    const audioDisabled = document.getElementById("adm-audio-mute").checked;
+    const defaultVolume = Number(document.getElementById("adm-default-vol").value);
+
     fetch(DB + "/settings.json?auth=" + encodeURIComponent(token), {
       method: "PUT",
-      body: JSON.stringify({ theme: selected })
+      body: JSON.stringify({
+        theme: selectedTheme,
+        audioDisabled: audioDisabled,
+        defaultVolume: defaultVolume
+      })
     }).then(handleAuthError).then(function() {
-      applyTheme(selected);
-      alert("Téma sikeresen mentve és aktiválva az oldalon!");
+      applyTheme(selectedTheme);
+      alert("Beállítások sikeresen mentve!");
     }).catch(function() {});
   };
 
@@ -1349,6 +1428,13 @@ function initAdmin() {
       if (cfg.theme && document.getElementById("adm-theme-select")) {
         document.getElementById("adm-theme-select").value = cfg.theme;
       }
+      if (document.getElementById("adm-audio-mute")) {
+        document.getElementById("adm-audio-mute").checked = Boolean(cfg.audioDisabled);
+      }
+      if (cfg.defaultVolume !== undefined && document.getElementById("adm-default-vol")) {
+        document.getElementById("adm-default-vol").value = cfg.defaultVolume;
+        document.getElementById("adm-vol-label").textContent = cfg.defaultVolume + "%";
+      }
 
       const runs = Object.keys(runsObj).map(function(k) {
         return Object.assign({ key: k }, runsObj[k]);
@@ -1375,7 +1461,7 @@ function initAdmin() {
             return "<div class='admin-item'>" +
               "<div style='display:flex;justify-content:space-between;align-items:center'>" +
                 "<b>" + esc(r.player || "Játékos") + " <small style='font-weight:400;color:var(--muted)'>(" + esc(r.country || "Ismeretlen") + ")</small></b>" + badge +
-              "</div>" +
+              </div>" +
               "<div style='color:var(--muted);margin-top:4px'>" +
                 esc(r.startedAt || "-") + " · " +
                 "<b>" + (r.done || 0) + "</b> szabály · " +
@@ -1577,14 +1663,34 @@ function startGame() {
   });
 
   const soundBtn = $("sound-toggle");
-  updateSoundBtn(soundBtn);
+  const volSlider = $("vol-slider");
+  updateAudioUI();
+
   soundBtn.onclick = function() {
     ensureAudioCtx();
     audioMode = (audioMode + 2) % 3;
+    if (audioMode > 0 && masterVolume === 0) {
+      masterVolume = 0.5;
+      localStorage.setItem("jj_volume", "0.5");
+    }
     localStorage.setItem("jj_audio_mode", String(audioMode));
-    updateSoundBtn(soundBtn);
+    updateAudioUI();
     if (audioMode === 2) startBgMusic();
     else stopBgMusic();
+  };
+
+  volSlider.oninput = function() {
+    ensureAudioCtx();
+    masterVolume = Number(volSlider.value) / 100;
+    localStorage.setItem("jj_volume", String(masterVolume));
+    if (masterVolume > 0 && audioMode === 0) {
+      audioMode = 2;
+      localStorage.setItem("jj_audio_mode", "2");
+      startBgMusic();
+    } else if (masterVolume === 0) {
+      stopBgMusic();
+    }
+    updateAudioUI();
   };
 
   loadLeaderboard();
