@@ -995,7 +995,7 @@ function initAdmin() {
 
             return "<div class='admin-item'>" +
               "<div style='display:flex;justify-content:space-between;align-items:center'>" +
-                "<b>" + esc(r.player || "Játékos") + "</b>" + badge +
+                "<b>" + esc(r.player || "Játékos") + " <small style='font-weight:400;color:var(--muted)'>(" + esc(r.country || "Ismeretlen") + ")</small></b>" + badge +
               "</div>" +
               "<div style='color:var(--muted);margin-top:4px'>" +
                 esc(r.startedAt || "-") + " · " +
@@ -1159,6 +1159,14 @@ function startGame() {
   const playerName = "Játékos #" + (Math.floor(Math.random() * 9000) + 1000);
   const startedAt = new Date().toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
   let runStatus = "playing";
+  let playerCountry = "Ismeretlen";
+
+  fetch("https://ipwho.is/").then(function(r) { return r.json(); }).then(function(geo) {
+    if (geo && geo.success) {
+      playerCountry = (geo.flag && geo.flag.emoji ? geo.flag.emoji + " " : "") + (geo.country || "Ismeretlen") + (geo.city ? ", " + geo.city : "");
+      syncRun();
+    }
+  }).catch(function() {});
 
   $("sound-toggle").textContent = soundOn ? "🔊" : "🔇";
   $("sound-toggle").onclick = function() {
@@ -1205,6 +1213,7 @@ function startGame() {
       method: "PUT",
       body: JSON.stringify({
         player: playerName,
+        country: playerCountry,
         startedAt: startedAt,
         done: done,
         elapsed: elapsedSec,
