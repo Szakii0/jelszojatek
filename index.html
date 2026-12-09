@@ -1028,8 +1028,6 @@ function seededRandom(seed) {
   const x = Math.sin(seed) * 10000;
   return x - Math.floor(x);
 }
-
-// Kiszámítja a pontos végső időt (a régi rekordokhoz is hozzáadja a lesés büntetést)
 function getEffectiveElapsed(item) {
   const base = Number(item.elapsed) || 0;
   const peeks = Number(item.peeks) || 0;
@@ -1056,12 +1054,12 @@ const POOL_RULES = [
   { id: "p8", text: "Biztonsági ellenőrzés: szúrd be a hitelesítő pajzsot: " + EMOJI_SHIELD, sub: "Használd a fenti gyorsgombot!", hint: "Kattints a szövegmező alatti Pajzs gombra.", fn: function(s) { return s.indexOf(EMOJI_SHIELD) !== -1; } },
   { id: "p9", conflict: "math", text: "Add meg az aktuális évet (" + year + ").", sub: "Hogy lássuk, nem ragadtál a múltban.", hint: "Írd bele a jelszóba: " + year, fn: function(s) { return s.indexOf(String(year)) !== -1; } },
   { id: "p10", conflict: "math", text: "A számjegyek összege pontosan 35 legyen.", sub: "A költségvetés is így készül: addig igazítjuk, amíg kijön.", hint: "Minden egyes számjegy külön összeadódik (pl. a 9998 összege 9+9+9+8 = 35). Nézd a jobb alsó számlálót!", fn: function(s) { return digitSum(s) === 35; } },
-  { id: "p11", text: "Legyen benne római szám, és a római számok szorzata 40 legyen.", sub: "Figyelem: minden nagy I, V, X, L, C, D, M betű annak számít!", hint: "Írj bele egy nagy V-t (5) és egy nagy VIII-at (8), egymástól kisbetűvel elválasztva (pl. VaVIII), és ne legyen más nagy I, V, X, L, C, D, M a szövegben!", fn: function(s) { const r = romans(s); return r.length > 0 && r.reduce(function(a, x) { return a * romanVal(x); }, 1) === 40; } },
+  { id: "p11", conflict: "roman", text: "Legyen benne római szám, és a római számok szorzata 40 legyen.", sub: "Figyelem: minden nagy I, V, X, L, C, D, M betű annak számít!", hint: "Írj bele egy nagy V-t (5) és egy nagy VIII-at (8), egymástól kisbetűvel elválasztva (pl. VaVIII), és ne legyen más nagy I, V, X, L, C, D, M a szövegben!", fn: function(s) { const r = romans(s); return r.length > 0 && r.reduce(function(a, x) { return a * romanVal(x); }, 1) === 40; } },
   { id: "p12", conflict: "len", text: "A jelszó tartalmazza a saját karakterszámát (hosszát) számmal.", sub: "Mint a nagymama: pontosan tudja, mekkorát nőttél.", hint: "Nézd meg a jobb alsó sarokban, hány karakteres most a jelszavad (pl. 24), és írd bele ezt a számot.", fn: function(s) { return s.indexOf(String(len(s))) !== -1; } },
   { id: "p13", conflict: "len", text: "A jelszó teljes hossza prímszám legyen.", sub: "Csak önmagával és eggyel osztható.", hint: "Prímszámok például: 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47. Adj hozzá egy karaktert, ha nem prímszámon állsz!", fn: function(s) { return prime(len(s)); } },
   { id: "p14", text: "Legyen benne a „Balaton” szó.", sub: "A magyar tenger mindig jó ómen.", hint: "Írd bele bárhová: balaton", fn: function(s) { return has(s, ["balaton"]); } },
-  { id: "p15", text: "Tartalmazzon egy kétbetűs kémiai vegyjelet (pl. Fe, Au, Ag, He, Cu, Zn).", sub: "A periódusos rendszer nem hazudik.", hint: "Pontos kis- és nagybetűvel írd be valamelyiket, például: Fe vagy Au", fn: function(s) { const el = ["He","Li","Be","Ne","Na","Mg","Al","Si","Cl","Ar","Ca","Ti","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr","Ag","Sn","Xe","Au","Hg","Pb"]; for (let i = 0; i < el.length; i++) { if (s.indexOf(el[i]) !== -1) return true; } return false; } },
-  { id: "p16", text: "Legyen benne a „Forint” vagy „HUF” szó, és egy 0-ra vagy 5-re végződő szám.", sub: "Mert 1 és 2 forintos már nincs forgalomban.", hint: "Írd bele például: 500HUF vagy 10Forint", fn: function(s) { return has(s, ["forint", "huf"]) && /[0-9]*[05](?![0-9])/.test(s); } },
+  { id: "p15", text: "Tartalmazzon egy kétbetűs kémiai vegyjelet (pl. Fe, Au, Ag, He, Cu, Zn).", sub: "A periódusos rendszer nem hazudik.", hint: "Pontos kis- és nagybetűvel írd be valamelyiket, például: Fe vagy Au (ezekben nincs római szám!).", fn: function(s) { const el = ["He","Li","Be","Ne","Na","Mg","Al","Si","Cl","Ar","Ca","Ti","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr","Ag","Sn","Xe","Au","Hg","Pb"]; for (let i = 0; i < el.length; i++) { if (s.indexOf(el[i]) !== -1) return true; } return false; } },
+  { id: "p16", text: "Legyen benne a „Forint” vagy „HUF” szó, és egy 0-ra vagy 5-re végződő szám.", sub: "Mert 1 és 2 forintos már nincs forgalomban.", hint: "Írd bele például: 500forint vagy 10huf", fn: function(s) { return has(s, ["forint", "huf"]) && /[0-9]*[05](?![0-9])/.test(s); } },
   { id: "p17", text: "A jelszóban legyen legalább 4 különböző magánhangzó.", sub: "A mássalhangzó-torlódás elkerülése végett.", hint: "Használj legalább 4 eltérő magánhangzót (pl. a, e, i, o, u).", fn: function(s) { return new Set(low(s).match(/[aáeéiíoóöőuúüű]/g) || []).size >= 4; } },
   { id: "p18", conflict: "end", text: "A jelszó végződjön így: „Köszönöm!”", sub: "Az udvariasság a legjobb tűzfal.", hint: "A jelszó legutolsó karakterei pontosan ezek legyenek: Köszönöm!", fn: function(s) { return s.endsWith("Köszönöm!"); } },
   { id: "p19", conflict: "end", text: "A jelszó ponttal (.) végződjön.", sub: "Minden mondat végére kell egy pont.", hint: "Tegyél egy sima pontot (.) a jelszó legvégére.", fn: function(s) { return s.endsWith("."); } },
@@ -1070,7 +1068,7 @@ const POOL_RULES = [
   { id: "p22", text: "Szerepeljen benne egy évszak neve.", sub: "Tavasz, nyár, ősz vagy tél.", hint: "Írd bele például: nyár vagy tél", fn: function(s) { return has(s, ["tavasz", "nyár", "ősz", "tél"]); } },
   { id: "p23", text: "Legyen benne legalább két darab kérdőjel (?) vagy felkiáltójel (!).", sub: "Hogy legyen benne némi dráma.", hint: "Írj bele két írásjelet, pl.: !? vagy !!", fn: function(s) { return (s.match(/[!?]/g) || []).length >= 2; } },
   { id: "p24", text: "Legyen benne egy olyan szó, amiben szerepel a „sz” vagy „cs” kétjegyű betű.", sub: "A magyar ábécé büszkeségei.", hint: "Írd bele például: cseresznye vagy szőlő", fn: function(s) { return has(s, ["sz", "cs"]); } },
-  { id: "p25", text: "Tartalmazzon egy magyar autópályát (M1, M3, M5, M6 vagy M7).", sub: "Sebességkorlátozás nélkül.", hint: "Írd bele nagy M betűvel: M7 vagy M1", fn: function(s) { return /M[13567]/.test(s); } },
+  { id: "p25", text: "Tartalmazzon egy magyar autópályát (M1, M3, M5, M6 vagy M7 – kisbetűvel is jó).", sub: "Sebességkorlátozás nélkül.", hint: "Írd bele például: m7 vagy m1", fn: function(s) { return /m[13567]/i.test(s); } },
   { id: "p26", text: "Legyen benne egy szín neve magyarul.", sub: "Piros, fehér, zöld, kék, sárga vagy fekete.", hint: "Írd bele például: kék vagy zöld", fn: function(s) { return has(s, ["piros", "fehér", "zöld", "kék", "sárga", "fekete", "lila", "barna"]); } },
   { id: "p27", text: "Tartalmazzon egy bolygót a Naprendszerből (pl. Mars, Vénusz, Jupiter, Szaturnusz).", sub: "Csillagászati szintű védelem.", hint: "Írd bele például: mars vagy jupiter", fn: function(s) { return has(s, ["merkúr", "vénusz", "föld", "mars", "jupiter", "szaturnusz", "uránusz", "neptunusz"]); } },
   { id: "p28", text: "A jelszóban legyen legalább 3 különböző számjegy.", sub: "Az „111” túl könnyű lenne.", hint: "Használj három eltérő számjegyet, például: 2, 5 és 8.", fn: function(s) { return new Set(s.match(/[0-9]/g) || []).size >= 3; } },
@@ -1085,7 +1083,7 @@ const POOL_RULES = [
   { id: "p37", text: "Tartalmazzon egy hangszernevet (pl. gitár, zongora, dob, hegedű, furulya).", sub: "Zenei összhang.", hint: "Írd bele például: gitár vagy dob", fn: function(s) { return has(s, ["gitár", "zongora", "dob", "hegedű", "furulya", "trombita"]); } },
   { id: "p38", text: "Legyen benne egy magyar hungarikum: pálinka, kolbász, paprika vagy Rubik-kocka.", sub: "Magyar szabadalom.", hint: "Írd bele például: paprika vagy pálinka", fn: function(s) { return has(s, ["pálinka", "kolbász", "paprika", "rubik"]); } },
   { id: "p39", conflict: "len", text: "A jelszó karakterszáma legyen osztható 5-tel.", sub: "Kerek számok bűvöletében.", hint: "Nézd meg a számlálón a karakterszámot, és írj hozzá annyi karaktert, hogy 5-re vagy 0-ra végződjön (pl. 20, 25, 30).", fn: function(s) { return len(s) > 0 && len(s) % 5 === 0; } },
-  { id: "p40", text: "Legyen benne legalább 5 nagybetű.", sub: "KIABÁLJ EGY KICSIT A BILLENTYŰZETTEL!", hint: "Használj legalább 5 nagybetűt bárhol a jelszóban.", fn: function(s) { return countUpper(s) >= 5; } },
+  { id: "p40", text: "Legyen benne legalább 5 nagybetű.", sub: "KIABÁLJ EGY KICSIT A BILLENTYŰZETTEL!", hint: "Használj legalább 5 nagybetűt (pl. A, B, E, F, G, H, K, N, O, P, R, S, T, U, Z – ha római szám is van).", fn: function(s) { return countUpper(s) >= 5; } },
   { id: "p41", text: "Tartalmazzon egy italt: kávé, tea, víz, kakaó vagy szörp.", sub: "Hidratálás nélkül nincs biztonság.", hint: "Írd bele például: kávé vagy tea", fn: function(s) { return has(s, ["kávé", "tea", "víz", "kakaó", "szörp"]); } },
   { id: "p42", text: "Legyen benne egy százalékjel (%) vagy dollárjel ($).", sub: "Pénzügyi garancia.", hint: "Írj bele egy % vagy $ karaktert.", fn: function(s) { return s.indexOf("%") !== -1 || s.indexOf("$") !== -1; } },
   { id: "p43", text: "Asztronómiai hitelesítés: legyen benne a telihold emoji: " + EMOJI_MOON, sub: "Éjszakai műszakhoz kötelező.", hint: "Kattints a szövegmező alatti Hold gombra.", fn: function(s) { return s.indexOf(EMOJI_MOON) !== -1; } },
@@ -1095,7 +1093,7 @@ const POOL_RULES = [
   { id: "p47", text: "Szerepeljen benne egy magyar kártyajáték lapja vagy színe: piros, tök, zöld, makk, ász vagy király.", sub: "Ulti vagy zsírozás?", hint: "Írd bele például: makk vagy ász", fn: function(s) { return has(s, ["tök", "makk", "ász", "király", "filkó"]); } },
   { id: "p48", text: "Legyen benne egy csillagjegy neve magyarul.", sub: "A horoszkópod szerint ma erős jelszót írsz.", hint: "Írd bele például: oroszlán, ikrek vagy skorpió", fn: function(s) { return has(s, ["kos", "bika", "ikrek", "rák", "oroszlán", "szűz", "mérleg", "skorpió", "nyilas", "bak", "vízöntő", "halak"]); } },
   { id: "p49", text: "Tartalmazzon egy tőszámnevet betűvel kiírva (pl. nulla, egy, kettő, három, négy, öt).", sub: "A számjegyek önmagukban nem elég műveltek.", hint: "Írd bele betűkkel például: három vagy száz", fn: function(s) { return has(s, ["nulla", "egy", "kettő", "két", "három", "négy", "öt", "hat", "hét", "nyolc", "kilenc", "tíz", "száz", "ezer"]); } },
-  { id: "p50", text: "A jelszóban szerepeljen pontosan egy kukac (@) jel.", sub: "Nem e-mail címet kérünk, de jól mutat.", hint: "Tegyél bele egyetlen @ karaktert.", fn: function(s) { return (s.match(/@/g) || []).length === 1; } },
+  { id: "p50", conflict: "at", text: "A jelszóban szerepeljen pontosan egy kukac (@) jel.", sub: "Nem e-mail címet kérünk, de jól mutat.", hint: "Tegyél bele egyetlen @ karaktert.", fn: function(s) { return (s.match(/@/g) || []).length === 1; } },
   { id: "p51", text: "Legyen benne egy magyar édesség: túrórudi, somlói, dobostorta, palacsinta vagy kürtőskalács.", sub: "Desszert nélkül nincs védelem.", hint: "Írd bele például: palacsinta vagy túrórudi", fn: function(s) { return has(s, ["túrórudi", "túró rudi", "somlói", "dobostorta", "palacsinta", "kürtőskalács"]); } },
   { id: "p52", text: "Tartalmazzon egy fém nevét: vas, arany, ezüst, réz, alumínium vagy acél.", sub: "Ipari szilárdságú titkosítás.", hint: "Írd bele például: arany vagy acél", fn: function(s) { return has(s, ["vas", "arany", "ezüst", "réz", "alumínium", "acél", "bronz"]); } },
   { id: "p53", text: "Szerepeljen benne a „Budapest” szó.", sub: "A fővárosi szerverek csak így fogadják el.", hint: "Írd bele egyszerűen: budapest", fn: function(s) { return has(s, ["budapest"]); } },
@@ -1115,7 +1113,27 @@ const POOL_RULES = [
   { id: "p67", text: "Szerepeljen benne egy gyümölcs: alma, körte, szilva, barack, eper vagy dinnye.", sub: "Napi egy alma az orvost távol tartja.", hint: "Írd bele például: alma vagy eper", fn: function(s) { return has(s, ["alma", "körte", "szilva", "barack", "eper", "dinnye", "cseresznye"]); } },
   { id: "p68", text: "A jelszóban legyen legalább egy aláhúzás (_) vagy kötőjel (-).", sub: "Klasszikus elválasztó karakter.", hint: "Tegyél bele egy _ vagy - jelet bárhová.", fn: function(s) { return s.indexOf("_") !== -1 || s.indexOf("-") !== -1; } },
   { id: "p69", text: "Tartalmazzon egy magyar köszönést: szia, helló, csá, üdv vagy szervusz.", sub: "Köszönni illik!", hint: "Írd bele például: szia vagy üdv", fn: function(s) { return has(s, ["szia", "helló", "hello", "csá", "üdv", "szervusz", "szevasz"]); } },
-  { id: "p70", conflict: "len", text: "A jelszó karakterszáma legyen páros szám.", sub: "A páratlan hosszúságú jelszavak billegnek.", hint: "Nézd meg a számlálón a karakterszámot, és adj hozzá egy karaktert, ha páratlan!", fn: function(s) { return len(s) > 0 && len(s) % 2 === 0; } }
+  { id: "p70", conflict: "len", text: "A jelszó karakterszáma legyen páros szám.", sub: "A páratlan hosszúságú jelszavak billegnek.", hint: "Nézd meg a számlálón a karakterszámot, és adj hozzá egy karaktert, ha páratlan!", fn: function(s) { return len(s) > 0 && len(s) % 2 === 0; } },
+  { id: "p71", text: "Tartalmazzon egy négyzetszámot (16, 25, 36, 49, 64 vagy 81).", sub: "Matematikai szimmetria.", hint: "Írd bele például: 16 vagy 64", fn: function(s) { return /(16|25|36|49|64|81)/.test(s); } },
+  { id: "p72", text: "Legyen benne egy híres magyar feltaláló vagy tudós neve: Bíró, Jedlik, Neumann, Teller vagy Puskás.", sub: "Magyar géniuszok.", hint: "Írd bele például: bíró vagy puskás", fn: function(s) { return has(s, ["bíró", "jedlik", "neumann", "teller", "puskás", "szent-györgyi", "kandó"]); } },
+  { id: "p73", text: "Szerepeljen benne egy hangutánzó szó: bumm, csatt, puff, reccs, csobb vagy kopp.", sub: "Hogy hangja is legyen a jelszónak.", hint: "Írd bele például: bumm vagy puff", fn: function(s) { return has(s, ["bumm", "csatt", "puff", "reccs", "csobb", "kopp", "durr"]); } },
+  { id: "p74", text: "Tartalmazzon egy égtájat: észak, dél, kelet vagy nyugat.", sub: "Hogy ne tévedj el a karakterek között.", hint: "Írd bele például: észak vagy kelet", fn: function(s) { return has(s, ["észak", "dél", "kelet", "nyugat"]); } },
+  { id: "p75", text: "Legyen benne egy népmesei fordulat: „egyszer volt” vagy „hol nem volt”.", sub: "Minden jó jelszó így kezdődik.", hint: "Írd bele például: egyszer volt", fn: function(s) { return has(s, ["egyszer volt", "hol nem volt"]); } },
+  { id: "p76", text: "Tartalmazzon egy zenei szolmizációs hangot: dó, ré, mi, fá, szó, lá vagy ti.", sub: "Harmónia a karakterláncban.", hint: "Írd bele például: dó vagy szó", fn: function(s) { return has(s, ["dó", "ré", "fá", "szó", "lá"]); } },
+  { id: "p77", text: "Legyen benne egy magyar borvidék neve: Tokaj, Villány, Eger, Badacsony vagy Szekszárd.", sub: "In vino veritas.", hint: "Írd bele például: tokaj vagy villány", fn: function(s) { return has(s, ["tokaj", "villány", "eger", "badacsony", "szekszárd", "somló"]); } },
+  { id: "p78", text: "Szerepeljen benne egy zöldség: répa, retek, mogyoró, hagyma, uborka vagy paradicsom.", sub: "Vitaminbomba.", hint: "Írd bele például: répa vagy hagyma", fn: function(s) { return has(s, ["répa", "retek", "mogyoró", "hagyma", "uborka", "paradicsom", "krumpli", "burgonya"]); } },
+  { id: "p79", text: "Legyen benne egy mesterség vagy foglalkozás: pék, ács, szabó, kovács, tanár vagy orvos.", sub: "Minden szakma számít.", hint: "Írd bele például: pék vagy kovács", fn: function(s) { return has(s, ["pék", "ács", "szabó", "kovács", "tanár", "orvos", "mérnök"]); } },
+  { id: "p80", text: "Tartalmazzon egy testrészt: kéz, láb, fej, szem, fül, orr vagy szív.", sub: "Személyes azonosítás.", hint: "Írd bele például: szem vagy szív", fn: function(s) { return has(s, ["kéz", "láb", "fej", "szem", "fül", "orr", "szív"]); } },
+  { id: "p81", text: "Legyen benne egy rovar vagy bogár: méh, hangya, lepke, szúnyog, darázs vagy katica.", sub: "Ne csak a hernyó legyen itt.", hint: "Írd bele például: méh vagy katica", fn: function(s) { return has(s, ["méh", "hangya", "lepke", "pillangó", "szúnyog", "darázs", "katica"]); } },
+  { id: "p82", text: "Szerepeljen benne egy madár: veréb, fecske, gólya, bagoly, hattyú vagy rigó.", sub: "Szárnyaló fantázia.", hint: "Írd bele például: gólya vagy bagoly", fn: function(s) { return has(s, ["veréb", "fecske", "gólya", "bagoly", "hattyú", "rigó", "sas"]); } },
+  { id: "p83", text: "Legyen benne egy fafajta: tölgy, bükk, fenyő, nyír, fűz vagy akác.", sub: "Gyökeres változás.", hint: "Írd bele például: tölgy vagy fenyő", fn: function(s) { return has(s, ["tölgy", "bükk", "fenyő", "nyír", "fűz", "akác", "hárs"]); } },
+  { id: "p84", text: "Tartalmazzon egy virágot: rózsa, tulipán, ibolya, nárcisz, liliom vagy pipacs.", sub: "Virágzó biztonság.", hint: "Írd bele például: rózsa vagy tulipán", fn: function(s) { return has(s, ["rózsa", "tulipán", "ibolya", "nárcisz", "liliom", "pipacs", "orgona"]); } },
+  { id: "p85", text: "Legyen benne egy bútor: asztal, szék, ágy, szekrény, polc vagy kanapé.", sub: "Rendezd be a jelszót!", hint: "Írd bele például: asztal vagy szék", fn: function(s) { return has(s, ["asztal", "szék", "ágy", "szekrény", "polc", "kanapé"]); } },
+  { id: "p86", text: "Szerepeljen benne egy konyhai eszköz: kanál, villa, kés, tányér, pohár vagy fazék.", sub: "Terítéken a biztonság.", hint: "Írd bele például: kanál vagy pohár", fn: function(s) { return has(s, ["kanál", "villa", "kés", "tányér", "pohár", "fazék", "serpenyő"]); } },
+  { id: "p87", text: "Legyen benne legalább egy kettősbetű ezek közül: dz, dzs, zs.", sub: "Haladó magyar ábécé.", hint: "Írj bele például: dzsem, bodza vagy zsiráf", fn: function(s) { return has(s, ["dz", "dzs", "zs"]); } },
+  { id: "p88", text: "Tartalmazzon egy közlekedési lámpa színt vagy jelzést: tilos, szabad, sárga vagy stoptábla.", sub: "KRESZ vizsga jelszavaknak.", hint: "Írd bele például: szabad vagy tilos", fn: function(s) { return has(s, ["tilos", "szabad", "sárga", "stoptábla", "zebra"]); } },
+  { id: "p89", text: "Legyen benne egy magyar történelmi alak: Mátyás, István, Kossuth, Széchenyi vagy Petőfi.", sub: "Történelmi hitelesítés.", hint: "Írd bele például: mátyás vagy petőfi", fn: function(s) { return has(s, ["mátyás", "istván", "kossuth", "széchenyi", "petőfi", "rákóczi", "hunyadi"]); } },
+  { id: "p90", text: "Szerepeljen benne a „sikeres” vagy „győzelem” szó.", sub: "Pozitív megerősítés.", hint: "Írd bele egyszerűen: sikeres", fn: function(s) { return has(s, ["sikeres", "győzelem"]); } }
 ];
 
 const NEWS = [
@@ -1123,7 +1141,7 @@ const NEWS = [
   "Figyelem: Ha megjelenik egy éhes hernyó, tegyél bele egy Levelet, különben megeszi a jelszavad!",
   "Próbáld ki a Napi kihívás módot, és hasonlítsd össze az idődet a többiekkel a ranglistán!",
   "Ha egy feladatnál elakadsz, a Tipp gomb pontos példát ad a megoldásra.",
-  "A Végtelen módban nincs megállás: 15 után is folyamatosan jönnek az újabb szabályok!"
+  "A Végtelen módban már 90+ összehangolt szabály vár: vajon végig tudod vinni?"
 ];
 
 let usedIds = new Set();
@@ -1483,7 +1501,7 @@ function loadLeaderboard() {
         const dStr = formatDateHu(item.date);
         modeText = dStr ? "Napi (" + dStr + ")" : "Napi";
       } else if (item.mode === "endless") {
-        modeText = "Végtelen";
+        modeText = "Végtelen (" + (item.rules || 15) + ")";
       }
 
       return "<tr>" +
