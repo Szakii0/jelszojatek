@@ -8,6 +8,7 @@
 <style>
 :root{
   --bg:#f4f1ea;
+  --bg-pattern:none;
   --surface:#ffffff;
   --surface-alt:#faf8f5;
   --ink:#1c1917;
@@ -27,10 +28,23 @@
 *{box-sizing:border-box}
 body{
   margin:0;
-  background:var(--bg);
+  background-color:var(--bg);
+  background-image:var(--bg-pattern);
   color:var(--ink);
   font:16px/1.55 'Plus Jakarta Sans',system-ui,-apple-system,sans-serif;
   min-height:100vh;
+  transition:background-color .3s ease;
+}
+.season-banner{
+  display:none;
+  text-align:center;
+  padding:9px 14px;
+  font-weight:800;
+  font-size:.92rem;
+  letter-spacing:.01em;
+  background:var(--primary);
+  color:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.08);
 }
 main{
   max-width:720px;
@@ -161,7 +175,7 @@ h1 span{
   background:var(--surface-alt);
   border:1px solid var(--border);
 }
-textarea, input[type="text"], input[type="email"], input[type="password"]{
+textarea, input[type="text"], input[type="email"], input[type="password"], select{
   width:100%;
   font:1rem/1.45 inherit;
   padding:10px 12px;
@@ -178,7 +192,7 @@ textarea{
   resize:vertical;
   transition:border-color .2s,background .2s;
 }
-textarea:focus, input:focus{
+textarea:focus, input:focus, select:focus{
   outline:none;
   border-color:var(--primary);
   background:#fff;
@@ -476,12 +490,13 @@ footer.about h2{
 </head>
 <body>
 
+<div id="season-banner" class="season-banner"></div>
 <div id="admin-root" hidden></div>
 
 <main id="game-root">
   <header>
     <div class="brand">
-      <div class="logo">🔑</div>
+      <div class="logo" id="brand-logo">🔑</div>
       <h1>Jelszó<span>Játék</span></h1>
     </div>
     <div class="header-actions">
@@ -515,6 +530,7 @@ footer.about h2{
         <button id="btn-moon" class="secondary" type="button">🌕 Hold</button>
         <button id="btn-ext" class="secondary" type="button">🧯 Poroltó</button>
         <button id="btn-leaf" class="secondary" type="button">🌿 Levél</button>
+        <button id="btn-resume-boss" type="button" hidden>🧠 Memória próba</button>
       </div>
       <span id="info" style="font-size:.82rem;color:var(--muted);font-family:ui-monospace,monospace">0 karakter · összeg: 0</span>
     </div>
@@ -573,7 +589,7 @@ footer.about h2{
     <div class="big">🧠</div>
     <h2>MEMÓRIA PRÓBA</h2>
     <div id="intro">
-      <p>Minden szabály zöld! Most bizonyítsd, hogy meg is jegyezted a jelszót: <b>45 másodperced van</b> fejből visszagépelni.<br><small style="color:var(--muted)">A másolás tiltott. Legfeljebb <b>5 alkalommal</b> leshetsz bele (alkalmanként -5 mp).</small></p>
+      <p>Minden szabály zöld! Most bizonyítsd, hogy meg is jegyezted a jelszót: <b>45 másodperced van</b> fejből visszagépelni.<br><small style="color:var(--muted)">A másolás tiltott. Legfeljebb <b>5 alkalommal</b> leshetsz bele (alkalmanként -5 mp a próbaidőből és +10 mp a végső idődhöz).</small></p>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">
         <button id="start" type="button">Kezdés!</button>
         <button id="back" class="secondary" type="button">Vissza</button>
@@ -631,6 +647,105 @@ footer.about h2{
 <script>
 const DB = "https://jelszojatek-default-rtdb.europe-west1.firebasedatabase.app";
 const API_KEY = "AIzaSyA6czZdcFd-QlnLK3bxWAFh88MxUgPYFWM";
+
+/* ---------------- SZEZONÁLIS TÉMÁK ---------------- */
+const THEMES = {
+  default: {
+    name: "Alapértelmezett",
+    bg: "#f4f1ea",
+    pattern: "none",
+    primary: "#ea580c",
+    primaryHover: "#c2410c",
+    border: "#e7e2d8",
+    logo: "🔑",
+    banner: "",
+    bannerBg: "#ea580c"
+  },
+  christmas: {
+    name: "🎄 Karácsonyi",
+    bg: "#eef6f2",
+    pattern: "radial-gradient(#c7e2d4 1.5px, transparent 1.5px)",
+    primary: "#b91c1c",
+    primaryHover: "#991b1b",
+    border: "#cde0d6",
+    logo: "🎄",
+    banner: "🎄 Kellemes karácsonyi ünnepeket kíván a JelszóJáték! ❄️",
+    bannerBg: "#15803d"
+  },
+  newyear: {
+    name: "🎆 Újévi (Szilveszter)",
+    bg: "#f3f1fa",
+    pattern: "radial-gradient(#d8d0f5 1.5px, transparent 1.5px)",
+    primary: "#6d28d9",
+    primaryHover: "#5b21b6",
+    border: "#ddd6fe",
+    logo: "🎆",
+    banner: "🎆 Boldog új évet kívánunk! Sok sikert a jelszavakhoz! 🥂",
+    bannerBg: "#4c1d95"
+  },
+  easter: {
+    name: "🐰 Húsvéti",
+    bg: "#fef9ec",
+    pattern: "radial-gradient(#f5e1a4 1.5px, transparent 1.5px)",
+    primary: "#d97706",
+    primaryHover: "#b45309",
+    border: "#fde68a",
+    logo: "🐰",
+    banner: "🐰 Kellemes húsvéti ünnepeket kívánunk! 🌸",
+    bannerBg: "#059669"
+  },
+  halloween: {
+    name: "🎃 Halloween",
+    bg: "#fdf4ed",
+    pattern: "radial-gradient(#f5cba7 1.5px, transparent 1.5px)",
+    primary: "#c2410c",
+    primaryHover: "#9a3412",
+    border: "#fed7aa",
+    logo: "🎃",
+    banner: "🎃 Borzongatóan jó játékot kívánunk Halloween alkalmából! 👻",
+    bannerBg: "#1c1917"
+  },
+  summer: {
+    name: "☀️ Nyári",
+    bg: "#eff8ff",
+    pattern: "radial-gradient(#bae6fd 1.5px, transparent 1.5px)",
+    primary: "#0284c7",
+    primaryHover: "#0369a1",
+    border: "#bae6fd",
+    logo: "☀️",
+    banner: "☀️ Kellemes nyarat és jó kikapcsolódást kíván a JelszóJáték! 🏖️",
+    bannerBg: "#0284c7"
+  }
+};
+
+function applyTheme(themeKey) {
+  const t = THEMES[themeKey] || THEMES.default;
+  const root = document.documentElement;
+  root.style.setProperty("--bg", t.bg);
+  root.style.setProperty("--bg-pattern", t.pattern);
+  document.body.style.backgroundSize = t.pattern === "none" ? "auto" : "22px 22px";
+  root.style.setProperty("--primary", t.primary);
+  root.style.setProperty("--primary-hover", t.primaryHover);
+  root.style.setProperty("--border", t.border);
+
+  const logoEl = document.getElementById("brand-logo");
+  if (logoEl) logoEl.textContent = t.logo;
+
+  const bannerEl = document.getElementById("season-banner");
+  if (bannerEl) {
+    if (t.banner) {
+      bannerEl.style.display = "block";
+      bannerEl.style.background = t.bannerBg;
+      bannerEl.textContent = t.banner;
+    } else {
+      bannerEl.style.display = "none";
+    }
+  }
+}
+
+fetch(DB + "/settings.json").then(function(r) { return r.json(); }).then(function(cfg) {
+  if (cfg && cfg.theme) applyTheme(cfg.theme);
+}).catch(function() {});
 
 const EMOJI_SHIELD = "\uD83D\uDEE1\uFE0F";
 const EMOJI_MOON = "\uD83C\uDF15";
@@ -724,6 +839,10 @@ function formatTime(sec) {
   const m = String(Math.floor(sec / 60)).padStart(2, "0");
   const s = String(sec % 60).padStart(2, "0");
   return m + ":" + s;
+}
+function formatDateHu(isoDate) {
+  if (!isoDate || isoDate.length < 10) return "";
+  return isoDate.slice(0, 10).replace(/-/g, ".") + ".";
 }
 function esc(str) {
   return String(str || "").replace(/[<>"'&]/g, "");
@@ -905,6 +1024,10 @@ function initAdmin() {
     return;
   }
 
+  const themeOptions = Object.keys(THEMES).map(function(k) {
+    return "<option value='" + k + "'>" + THEMES[k].name + "</option>";
+  }).join("");
+
   root.innerHTML =
     "<div class='admin-panel'>" +
       "<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>" +
@@ -916,6 +1039,15 @@ function initAdmin() {
         "</div>" +
       "</div>" +
       "<div id='adm-top-stats' style='margin-top:12px;font-weight:700'>Betöltés...</div>" +
+
+      "<div class='admin-box' style='margin-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px'>" +
+        "<div><b>🎨 Oldal téma / Szezonális háttér</b><br><small style='color:var(--muted)'>Azonnal átállítja a hátteret és az ünnepi köszöntőt minden látogatónál.</small></div>" +
+        "<div style='display:flex;gap:8px;align-items:center;min-width:260px'>" +
+          "<select id='adm-theme-select'>" + themeOptions + "</select>" +
+          "<button id='adm-save-theme' style='white-space:nowrap'>Mentés</button>" +
+        "</div>" +
+      "</div>" +
+
       "<div class='admin-grid'>" +
         "<div class='admin-box'>" +
           "<div style='display:flex;justify-content:space-between;align-items:center'>" +
@@ -958,18 +1090,35 @@ function initAdmin() {
     return r.json();
   }
 
+  document.getElementById("adm-save-theme").onclick = function() {
+    const selected = document.getElementById("adm-theme-select").value;
+    fetch(DB + "/settings.json?auth=" + encodeURIComponent(token), {
+      method: "PUT",
+      body: JSON.stringify({ theme: selected })
+    }).then(handleAuthError).then(function() {
+      applyTheme(selected);
+      alert("Téma sikeresen mentve és aktiválva az oldalon!");
+    }).catch(function() {});
+  };
+
   function loadAdminData() {
     Promise.all([
       fetch(DB + "/stats.json").then(function(r) { return r.json(); }),
       fetch(DB + "/runs.json").then(function(r) { return r.json(); }),
       fetch(DB + "/custom_rules.json").then(function(r) { return r.json(); }),
-      fetch(DB + "/leaderboard.json").then(function(r) { return r.json(); })
+      fetch(DB + "/leaderboard.json").then(function(r) { return r.json(); }),
+      fetch(DB + "/settings.json").then(function(r) { return r.json(); })
     ]).then(function(res) {
       const st = res[0] || {};
       const runsObj = res[1] || {};
       const customObj = res[2] || {};
       const lbObj = res[3] || {};
+      const cfg = res[4] || {};
       const now = Date.now();
+
+      if (cfg.theme && document.getElementById("adm-theme-select")) {
+        document.getElementById("adm-theme-select").value = cfg.theme;
+      }
 
       const runs = Object.keys(runsObj).map(function(k) {
         return Object.assign({ key: k }, runsObj[k]);
@@ -1102,13 +1251,20 @@ function loadLeaderboard() {
     }).slice(0, 10);
 
     const medals = ["1.", "2.", "3."];
-    const modeLabels = { classic: "Klasszikus", daily: "Napi", endless: "Végtelen" };
 
     body.innerHTML = list.map(function(item, idx) {
+      let modeText = "Klasszikus";
+      if (item.mode === "daily") {
+        const dStr = formatDateHu(item.date);
+        modeText = dStr ? "Napi (" + dStr + ")" : "Napi";
+      } else if (item.mode === "endless") {
+        modeText = "Végtelen";
+      }
+
       return "<tr>" +
         "<td><b>" + (medals[idx] || (idx + 1) + ".") + "</b></td>" +
         "<td><b>" + esc(item.name) + "</b></td>" +
-        "<td>" + (modeLabels[item.mode] || "Klasszikus") + "</td>" +
+        "<td>" + modeText + "</td>" +
         "<td><b>" + formatTime(item.elapsed || 0) + "</b></td>" +
         "<td>" + (item.peeks || 0) + "x</td>" +
         "<td>" + (item.hints || 0) + "</td>" +
@@ -1139,7 +1295,7 @@ function startGame() {
   let passedIds = new Set();
   let shown = 1;
   let delayed = false;
-  let beaten = null;
+  let dismissedTarget = null;
   let end = 0;
   let bossTimer = null;
   let target = "";
@@ -1324,8 +1480,16 @@ function startGame() {
     return ["Kvantumbiztos", "#6d28d9"];
   }
 
+  function openBossModal(s) {
+    target = s;
+    pw.blur();
+    showBoss("intro");
+    $("boss").style.display = "grid";
+  }
+
   function render() {
     const s = pw.value;
+    if (s !== dismissedTarget) dismissedTarget = null;
     updateEventBanner();
 
     while (shown < RULES.length && RULES.slice(0, shown).every(function(r) { return r.fn(s); })) {
@@ -1391,13 +1555,17 @@ function startGame() {
       }, 1000);
     }
 
-    if (done === RULES.length && s !== beaten && gameActive) {
-      target = s;
-      pw.blur();
-      showBoss("intro");
-      $("boss").style.display = "grid";
+    const allDone = (done === RULES.length && gameActive);
+    $("btn-resume-boss").hidden = !(allDone && s === dismissedTarget);
+
+    if (allDone && s !== dismissedTarget) {
+      openBossModal(s);
     }
   }
+
+  $("btn-resume-boss").onclick = function() {
+    openBossModal(pw.value);
+  };
 
   function openSummary(status) {
     gameActive = false;
@@ -1517,7 +1685,6 @@ function startGame() {
 
   function checkBoss() {
     if (re.value === target) {
-      beaten = target;
       return openSummary("win");
     }
     let i = 0;
@@ -1543,11 +1710,12 @@ function startGame() {
     bugTriggered = false;
     clearInterval(fireTimer);
     clearInterval(bugTimer);
-    beaten = null;
+    dismissedTarget = null;
     elapsedSec = 0;
     gameActive = true;
     scoreSubmitted = false;
     $("lb-save-btn").disabled = false;
+    $("btn-resume-boss").hidden = true;
     runStatus = "playing";
     $("timer-badge").textContent = "⏱️ 00:00";
     delayTrigger = Math.floor(Math.random() * 8) + 5;
@@ -1590,14 +1758,18 @@ function startGame() {
 
   $("start").onclick = startBoss;
   $("back").onclick = function() {
-    beaten = target;
+    dismissedTarget = pw.value;
     $("boss").style.display = "none";
+    $("btn-resume-boss").hidden = false;
+    pw.focus();
   };
 
   $("peek").onclick = function() {
     if (peeksLeft <= 0) return;
     peeksLeft--;
     end -= 5000;
+    elapsedSec += 10;
+    $("timer-badge").textContent = "⏱️ " + formatTime(elapsedSec);
     $("peekbox").textContent = target;
     $("peek").textContent = "👀 Lesés (" + peeksLeft + "/5)";
     if (peeksLeft === 0) $("peek").disabled = true;
