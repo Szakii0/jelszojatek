@@ -887,7 +887,7 @@ function initAdmin() {
       const password = document.getElementById("adm-pw").value;
       if (!email || !password) return alert("Add meg az e-mail címet és a jelszót!");
 
-      fetch("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY, {
+      ("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
@@ -1161,12 +1161,21 @@ function startGame() {
   let runStatus = "playing";
   let playerCountry = "Ismeretlen";
 
-  fetch("https://ipwho.is/").then(function(r) { return r.json(); }).then(function(geo) {
-    if (geo && geo.success) {
-      playerCountry = (geo.flag && geo.flag.emoji ? geo.flag.emoji + " " : "") + (geo.country || "Ismeretlen") + (geo.city ? ", " + geo.city : "");
+  fetch("https://ipapi.co/json/").then(function(r) { return r.json(); }).then(function(geo) {
+    if (geo && geo.country_name) {
+      playerCountry = geo.country_name + (geo.city ? ", " + geo.city : "");
       syncRun();
+      return;
     }
-  }).catch(function() {});
+    throw new Error("next");
+  }).catch(function() {
+    fetch("https://freeipapi.com/api/json").then(function(r) { return r.json(); }).then(function(geo) {
+      if (geo && geo.countryName) {
+        playerCountry = geo.countryName + (geo.cityName ? ", " + geo.cityName : "");
+        syncRun();
+      }
+    }).catch(function() {});
+  });
 
   $("sound-toggle").textContent = soundOn ? "🔊" : "🔇";
   $("sound-toggle").onclick = function() {
